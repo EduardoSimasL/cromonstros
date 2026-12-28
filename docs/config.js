@@ -1,8 +1,7 @@
 // Endereço e chave "publishable" do projeto no Supabase. A chave pode ficar visível no navegador.
 // Só o Realtime (Broadcast) é usado: nenhuma tabela, nada gravado.
-// Enquanto estiver vazio, o jogo publicado só treina com bots.
-export const SUPABASE_URL = '';
-export const SUPABASE_KEY = '';
+export const SUPABASE_URL = 'https://klnnrbyrqffmrojrymyv.supabase.co';
+export const SUPABASE_KEY = 'sb_publishable_uN2CmSR02AXCRRv7o3O9aQ_8sU2_HJS';
 
 // No computador de quem desenvolve e no mesmo Wi-Fi, o "npm start" faz o papel do Supabase.
 const LOCAL = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[::1\])/;
