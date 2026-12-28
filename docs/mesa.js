@@ -17,6 +17,7 @@ export const TEMPOS = {
   ausente: 11000, vaga: 90000, // sem sinal: vira bot; fora da partida, depois perde o lugar
   mudoJogo: 5000, mudoSala: 13000, fila: 2500, // silêncio até o próximo assumir
   pedir: 2000, avisar: 4000, desistir: 300000, // entrar numa sala
+  oculto: 3000,                // escondida por menos que isso, a página não perde a conexão
   volta: 4500,                 // recarregou: espera alguém responder antes de retomar sozinho
 };
 
@@ -32,7 +33,7 @@ export class Mesa {
     this.comando?.fechar(); this.canal?.fechar(); clearInterval(this.ronda);
     Object.assign(this, {
       id: novoId(), aba: novoId(), codigo: null, treino: false, canal: null, comando: null, sala: null, copia: null,
-      epoca: 0, chefe: null, mudo: 0, pedido: null, pedidoEm: 0, pedindoDesde: 0, vivoEm: 0, abreEm: 0, emJogo: false, ficha: null, voltando: null,
+      epoca: 0, chefe: null, mudo: 0, pedido: null, pedidoEm: 0, pedindoDesde: 0, vivoEm: 0, abreEm: 0, escondeu: 0, emJogo: false, ficha: null, voltando: null,
     });
   }
   get sentado() { return !!this.sala?.lugares.some((l) => l?.id === this.id); }
@@ -115,8 +116,13 @@ export class Mesa {
     if (this.visivel()) {
       this.mudo = 0;
       this.comando?.perdoar();
-      this.canal?.reconectar();
-    } else if (this.comando) this.#passar(true);
+      // Refazer a conexão perde o que chegar nesse meio tempo: só quando ela pode ter morrido.
+      if (performance.now() - this.escondeu > this.tempos.oculto) this.canal?.reconectar();
+      else if (!this.comando && this.sentado) this.#pedir({ t: 'vivo', v: true });
+      return;
+    }
+    this.escondeu = performance.now();
+    if (this.comando) this.#passar(true);
     else if (this.sentado) this.#pedir({ t: 'vivo', v: false });
   }
   /** A página vai fechar ou recarregar. */

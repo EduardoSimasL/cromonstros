@@ -6,7 +6,7 @@ import { contagem } from '../servidor/repasse.js';
 import { Mesa } from '../docs/mesa.js';
 import { BARALHO_PADRAO as baralho, CARTAS } from '../docs/jogo/dados.js';
 
-const tempos = { tique: 60, batida: 200, ausente: 900, vaga: 1500, mudoJogo: 500, mudoSala: 900, fila: 250, pedir: 150, avisar: 300, desistir: 3000, volta: 500 };
+const tempos = { tique: 60, batida: 200, ausente: 900, vaga: 1500, mudoJogo: 500, mudoSala: 900, fila: 250, pedir: 150, avisar: 300, desistir: 3000, volta: 500, oculto: 300 };
 const espera = { entrada: 1500, batida: 400, tentativa: 100 };
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -110,6 +110,21 @@ test('salas entre aparelhos', async (t) => {
     assert.ok(b.mesa.comando && !a.mesa.comando);
   });
 
+  await t.test('espiar outra tela por um instante não derruba a conexão nem perde a troca', async () => {
+    const a = await criar(1), b = await entrar(a.codigo, 'Bia');
+    await a.espera(cheia(2));
+    a.mesa.manda({ t: 'comecar' });
+    await b.espera((m) => m.t === 'estado' && m.k > 0.3);
+    b.visivel = false; b.mesa.mudouVisibilidade();
+    await dormir(60);
+    b.visivel = true; b.mesa.mudouVisibilidade();
+    assert.ok(b.mesa.canal.conectado);
+    a.mesa.manda({ t: 'sair' });
+    const t0 = Date.now();
+    await b.espera('inicio');
+    assert.ok(Date.now() - t0 < 200 && b.mesa.comando);
+  });
+
   await t.test('quem dormiu comandando descobre a troca e obedece', async () => {
     const a = await criar(1), b = await entrar(a.codigo, 'Bia');
     await a.espera(cheia(2));
@@ -156,7 +171,7 @@ test('salas entre aparelhos', async (t) => {
     const b = aparelho();
     b.mesa.manda({ t: 'entrar', codigo: a.codigo, nome: 'Bia', baralho });
     await b.espera('procurando');
-    a.mesa.canal.fechado = false; a.mesa.mudouVisibilidade();
+    a.mesa.canal.fechado = false; a.mesa.escondeu = -1e9; a.mesa.mudouVisibilidade();
     await b.espera(cheia(2));
   });
 
