@@ -1,0 +1,14 @@
+{
+  "name": "cromonstros",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Batalha de cromos em tempo real no navegador: 1v1, 2v2 e 3v3.",
+  "scripts": {
+    "start": "node servidor/index.js",
+    "test": "node --experimental-websocket --test testes/",
+    "equilibrio": "node ferramentas/equilibrio.mjs",
+    "tipos": "node ferramentas/buscar-tipos.mjs"
+  },
+  "engines": { "node": ">=20" }
+}

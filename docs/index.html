@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cromonstros</title>
+<meta name="description" content="Batalha de cromos em tempo real: 1v1, 2v2 e 3v3 no navegador.">
+<meta property="og:title" content="Cromonstros">
+<meta property="og:description" content="Batalha de monstros no navegador: 1v1, 2v2 e 3v3.">
+<meta name="theme-color" content="#0e4a39">
+<link rel="manifest" href="manifesto.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@500;600;700&family=Bowlby+One&display=swap">
+<link rel="stylesheet" href="monstros.css">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<main id="menu" class="tela">
+  <section class="capa">
+    <h1>Cromon<br>stros</h1>
+    <p>Cole seus monstros na arena, use a fraqueza do escudo e rache o coração do outro time.</p>
+    <div id="vitrine" aria-hidden="true"></div>
+  </section>
+  <section class="ficha">
+    <label class="campo-texto">Seu nome<input id="nome" maxlength="14" autocomplete="nickname" placeholder="Colecionador"></label>
+    <div id="convite" hidden>
+      <button class="botao forte" id="aceitar">Entrar na sala <span id="codigo-convite"></span></button>
+      <button class="ligacao" id="recusar">Fazer outra coisa</button>
+    </div>
+    <div id="opcoes">
+      <fieldset class="modos"><legend>Tamanho dos times</legend>
+        <label><input type="radio" name="modo" value="1" checked><span>1v1</span></label>
+        <label><input type="radio" name="modo" value="2"><span>2v2</span></label>
+        <label><input type="radio" name="modo" value="3"><span>3v3</span></label>
+      </fieldset>
+      <button class="botao forte" id="criar">Criar sala para amigos</button>
+      <div class="linha">
+        <button class="botao" id="treinar">Treinar com bots</button>
+        <label class="so-leitor" for="nivel">Dificuldade dos bots</label>
+        <select id="nivel"><option value="facil">Fácil</option><option value="normal" selected>Normal</option><option value="dificil">Difícil</option></select>
+      </div>
+      <form class="linha" id="form-entrar">
+        <label class="so-leitor" for="codigo">Código da sala</label>
+        <input id="codigo" maxlength="4" placeholder="Código" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button class="botao">Entrar</button>
+      </form>
+    </div>
+    <nav><button class="ligacao" data-abre="album">Meu baralho</button><button class="ligacao" data-abre="tabela">Fraquezas</button><button class="ligacao" data-abre="ajuda">Como jogar</button></nav>
+  </section>
+</main>
+
+<main id="sala" class="tela" hidden>
+  <header class="topo-sala">
+    <button class="ligacao clara" id="sair-sala">Sair da sala</button>
+    <h2>Sala <span id="codigo-sala"></span></h2>
+    <div class="linha link"><label class="so-leitor" for="link">Link da sala</label><input id="link" readonly><button class="botao" id="copiar">Copiar link</button></div>
+  </header>
+  <div class="paginas" id="paginas"></div>
+  <footer class="linha rodape-sala">
+    <button class="botao" data-abre="album">Meu baralho</button>
+    <button class="botao forte" id="comecar">Começar</button>
+    <p id="espera-dono" hidden></p>
+  </footer>
+</main>
+
+<main id="jogo" class="tela" hidden>
+  <header class="placar">
+    <div class="lado meu"><div class="nomes"></div><div class="barra-coracao"><i></i><b></b></div><div class="dica"></div></div>
+    <div class="relogio"><time id="tempo">3:00</time><span id="ritmo"></span></div>
+    <div class="lado deles"><div class="nomes"></div><div class="barra-coracao"><i></i><b></b></div><div class="dica"></div></div>
+  </header>
+  <div id="palco"><div id="campo"></div><div id="faixa" role="status" aria-live="polite"></div></div>
+  <footer class="mesa">
+    <div class="extras">
+      <button id="som" aria-pressed="true" title="Som">Som</button>
+      <button id="desistir">Sair</button>
+    </div>
+    <div class="mao-area">
+      <div id="mao"></div>
+      <div class="linha-moedas">
+        <div class="moedas" id="moedas" role="meter" aria-label="Moedas" aria-valuemin="0" aria-valuemax="10"><b></b><div></div></div>
+        <button id="mais" aria-expanded="false">Menu</button>
+      </div>
+    </div>
+    <div class="extras" id="frases"></div>
+  </footer>
+</main>
+
+<dialog id="album">
+  <header><h2>Meu baralho</h2><p id="conta"></p><button class="botao fecha">Pronto</button></header>
+  <div id="cobertura"></div>
+  <div class="cromos" id="cromos"></div>
+</dialog>
+
+<dialog id="tabela">
+  <header><h2>Fraquezas</h2><p>Escolha um tipo.</p><button class="botao fecha">Fechar</button></header>
+  <div class="tipos" id="tipos"></div>
+  <div id="relacoes" aria-live="polite"></div>
+</dialog>
+
+<dialog id="ajuda">
+  <header><h2>Como jogar</h2><button class="botao fecha">Entendi</button></header>
+  <ol>
+    <li><b>Cole os cromos.</b> Arraste uma carta para o seu lado da arena. O número no canto é quantas moedas ela custa. As moedas ficam embaixo das cartas, vão até 10 e voltam sozinhas com o tempo.</li>
+    <li><b>Quebre o escudo.</b> O coração tem um escudo que troca de tipo a cada 20 segundos. Cartas marcadas com 2× causam o dobro nele.</li>
+    <li><b>Aproveite a abertura.</b> Sem escudo, o coração fica exposto por 10 segundos. Só então ele perde vida.</li>
+    <li><b>Puxe o inimigo.</b> Cada monstro segue a trilha mais próxima. Cole uma carta entre duas trilhas para atrair quem vem: se ele vencer, segue pela trilha da sua carta.</li>
+    <li><b>Mantenha vivos.</b> Quem luta evolui duas vezes, recupera vida e fica mais forte.</li>
+    <li><b>Combine tipos.</b> Molhado com Elétrico dá choque em área, molhado com Gelo congela e queimando com Voador vira fogaréu.</li>
+  </ol>
+</dialog>
+
+<dialog id="fim">
+  <h2 id="fim-titulo" tabindex="-1" autofocus></h2><p id="fim-motivo"></p>
+  <ul id="fim-lista"></ul>
+  <div class="linha"><button class="botao forte" id="revanche">Jogar de novo</button><button class="botao" id="fim-sala">Voltar para a sala</button></div>
+</dialog>
+
+<dialog id="procura">
+  <h2>Procurando a sala <span id="codigo-procura"></span></h2>
+  <p>Ninguém respondeu ainda. Quem criou a sala precisa estar com o jogo aberto na tela. Se o código estiver certo, é só esperar: você entra sozinho.</p>
+  <button class="botao" id="desistir-procura">Desistir</button>
+</dialog>
+
+<div id="recado" role="alert"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

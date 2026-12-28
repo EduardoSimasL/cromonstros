@@ -1,0 +1,5 @@
+{
+  "name": "Cromonstros", "short_name": "Cromonstros", "lang": "pt-BR", "start_url": "./",
+  "display": "standalone", "orientation": "portrait", "background_color": "#0e4a39", "theme_color": "#0e4a39",
+  "icons": [{ "src": "icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
