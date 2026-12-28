@@ -1,28 +1,29 @@
-.monstro { display: block; width: 100%; height: 100%; overflow: visible; --s: .56s; }
-.monstro .arte { stroke: #211c3b; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
-.monstro .monte { display: none; }
+.monstro { display: block; width: 100%; height: 100%; overflow: visible; --s: .56s;
+  /* Patas e chamas mudam de pose quadro a quadro, como em desenho animado: o celular redesenha bem menos. */
+  --quadros: steps(5, jump-none); --lento: steps(10, jump-none); }
+.monstro .arte { stroke-linejoin: round; stroke-linecap: round; }
+.monstro .monte, .monstro .bola { display: none; }
 /* Só o que é animado usa a própria caixa; os grupos posicionados por atributo giram em torno da origem. */
-.monstro :is(.perna, .corpo, .chama, .asa, .rabo, .olho, .martelo, .garra, .punho, .capa, .roda, .monte) { transform-box: fill-box; }
+.monstro :is(.perna, .corpo, .chama, .asa, .rabo, .olho, .martelo, .garra, .punho, .cabeca, .roda, .monte) { transform-box: fill-box; }
 
 .monstro .perna { transform-origin: 50% 0; }
-.monstro .corpo { transform-origin: 50% 100%; animation: respira 1.6s ease-in-out infinite; }
-.monstro .flutua { animation: flutua 1.8s ease-in-out infinite; }
+.monstro .corpo { transform-origin: 50% 100%; animation: respira 1.6s var(--lento) infinite; }
+.monstro .flutua { animation: flutua 1.8s var(--lento) infinite; }
 .monstro .firme { animation: none; }
-.monstro .chama { transform-origin: 50% 100%; animation: tremula .42s ease-in-out infinite alternate; }
-.monstro .asa { transform-origin: 100% 100%; animation: bate .11s linear infinite alternate; }
+.monstro .chama { transform-origin: 50% 100%; animation: tremula .42s var(--quadros) infinite alternate; }
+.monstro .asa { transform-origin: 100% 100%; animation: bate .11s steps(3, jump-none) infinite alternate; }
 .monstro .asa.b { animation-delay: -.05s; }
-.monstro .rabo { transform-origin: 100% 0; animation: rabeia 1.1s ease-in-out infinite alternate; }
+.monstro .rabo { transform-origin: 100% 0; animation: rabeia 1.1s var(--lento) infinite alternate; }
 .monstro .olho { transform-origin: 50% 50%; animation: pisca 4.3s linear infinite; }
 .monstro .martelo { transform-origin: 0 100%; }
-.monstro .garra, .monstro .punho { transform-origin: 0 50%; }
+.monstro .garra, .monstro .punho, .monstro .cabeca { transform-origin: 0 50%; }
 
-.anda .perna.a { animation: passo var(--s) ease-in-out infinite; }
-.anda .perna.b { animation: passo var(--s) ease-in-out calc(var(--s) / -2) infinite; }
-.monstro .capa { transform-origin: 100% 0; }
-.anda .corpo:not(.flutua):not(.firme) { animation: trote calc(var(--s) / 2) ease-in-out infinite alternate; }
-.anda .ondula { animation: ondula .5s ease-in-out infinite alternate !important; }
-.anda .capa { transform-origin: 100% 0; animation: rabeia .3s ease-in-out infinite alternate; }
-.rola .perna { display: none; }
+.anda .perna.a { animation: passo var(--s) var(--quadros) infinite; }
+.anda .perna.b { animation: passo var(--s) var(--quadros) calc(var(--s) / -2) infinite; }
+.anda .corpo:not(.flutua):not(.firme) { animation: trote calc(var(--s) / 2) var(--quadros) infinite alternate; }
+.anda .ondula { animation: ondula .5s var(--quadros) infinite alternate !important; }
+.rola .bicho-inteiro { display: none; }
+.rola .bola { display: inline; }
 .rola .roda { transform-origin: 50% 50%; animation: gira .55s linear infinite; }
 .cava .monte { display: inline; animation: trote .16s linear infinite alternate; }
 .cava .bicho-inteiro { display: none; }
@@ -30,6 +31,7 @@
 
 .ataca .monstro { animation: bote .3s cubic-bezier(.3, 0, .3, 1); }
 .ataca .punho, .ataca .garra { animation: soco .3s ease-out; }
+.ataca .cabeca { animation: morde .3s ease-out; }
 .ataca .martelo { animation: martela .3s ease-in; }
 .apanha .arte { animation: clarao .16s linear; }
 
@@ -44,7 +46,9 @@
 @keyframes ondula { from { transform: scale(1.05, .95); } to { transform: scale(.94, 1.06) skewX(-4deg); } }
 @keyframes gira { to { transform: rotate(360deg); } }
 @keyframes bote { 35% { transform: translateX(15%) rotate(7deg) scale(1.06); } }
-@keyframes soco { 35% { transform: translateX(20px) scale(1.25); } }
+/* O membro estica a partir do corpo; se só andasse, descolaria dele. */
+@keyframes soco { 35% { transform: translateX(2px) scale(1.36, 1.16); } }
+@keyframes morde { 35% { transform: translate(4px, 3px) rotate(8deg) scale(1.07); } }
 @keyframes martela { 40% { transform: rotate(48deg); } }
 @keyframes clarao { 50% { filter: brightness(1.9) saturate(.3); } }
 
