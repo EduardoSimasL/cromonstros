@@ -2,15 +2,14 @@
 // Não sabe nada de rede; quem o usa (mesa.js) entrega o que ele emite.
 import { Partida } from './jogo/simulacao.js';
 import { TICK, IDS_CARTAS, TAM_BARALHO, baralhoValido } from './jogo/dados.js';
+import { FRASES, ERROS, limparNome } from './conferir.js';
 
 const NOMES_BOT = ['Tampinha', 'Parafuso', 'Chaleira', 'Rolha', 'Barbante', 'Grampo'];
-const FRASES = ['Boa!', 'Ajuda aqui!', 'Todos no coração!', 'Valeu!'];
 const PASSO = TICK * 1000;
 // Em tiques: na própria tela a cada 2 (10 por segundo); pela rede a cada 4 (5 por segundo).
 const AQUI = 2, REDE = 4, COPIA = 40;
 
 export const inteiro = (n) => Math.floor(Math.random() * n);
-export const limparNome = (n) => (typeof n === 'string' ? n.replace(/[\p{C}<>]/gu, '').trim().slice(0, 14) : '') || 'Colecionador';
 const enxugar = (o) => JSON.parse(JSON.stringify(o, (_, v) => (typeof v === 'number' ? Math.round(v * 1000) / 1000 : v)));
 
 function baralhoSorteado() {
@@ -95,9 +94,9 @@ export class Comando {
   #entrar(p, id, m) {
     const erro = (texto) => this.emitir({ t: 'erro', texto, fora: true }, { para: id });
     if (!p) {
-      if (this.estado === 'jogo') return m.t === 'voltar' ? this.emitir({ t: 'semVolta' }, { para: id }) : erro('Essa partida já começou. Espere acabar e tente de novo.');
-      if (!baralhoValido(m.baralho)) return erro('Seu baralho precisa de 8 cromos diferentes.');
-      if (!this.sentar(id, m.nome, m.baralho)) return erro('Essa sala já está cheia.');
+      if (this.estado === 'jogo') return m.t === 'voltar' ? this.emitir({ t: 'semVolta' }, { para: id }) : erro(ERROS.comecou);
+      if (!baralhoValido(m.baralho)) return erro(ERROS.baralho);
+      if (!this.sentar(id, m.nome, m.baralho)) return erro(ERROS.cheia);
     }
     this.anunciar();
     if (this.estado === 'jogo') this.abrir(id);

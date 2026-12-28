@@ -6,9 +6,11 @@
 import { Comando, inteiro } from './comando.js';
 import { MODOS, baralhoValido } from './jogo/dados.js';
 import { Canal } from './rede.js';
+import { ERROS, conferir, conferirPedido, idValido } from './conferir.js';
 
 const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const TAM_CODIGO = 4;
+const MAX_EPOCA = 1e6;
 const texto = (n, letras) => Array.from({ length: n }, () => letras[inteiro(letras.length)]).join('');
 const novoId = () => texto(10, 'abcdefghijklmnopqrstuvwxyz0123456789');
 
@@ -50,7 +52,7 @@ export class Mesa {
   }
 
   #criar(m) {
-    if (!baralhoValido(m.baralho)) return this.#erro('Seu baralho precisa de 8 cromos diferentes.');
+    if (!baralhoValido(m.baralho)) return this.#erro(ERROS.baralho);
     if (!Object.hasOwn(MODOS, m.modo)) return this.#erro('Modo desconhecido.');
     if (m.t === 'criar' && !this.endereco) return this.#semRede();
     this.sair();
@@ -67,7 +69,7 @@ export class Mesa {
   }
 
   #procurar(m) {
-    if (!baralhoValido(m.baralho)) return this.#erro('Seu baralho precisa de 8 cromos diferentes.');
+    if (!baralhoValido(m.baralho)) return this.#erro(ERROS.baralho);
     if (!this.endereco) return this.#semRede();
     this.sair();
     this.codigo = String(m.codigo).toUpperCase();
@@ -82,7 +84,10 @@ export class Mesa {
   /** Depois de recarregar a página. Devolve false se não havia nada para retomar. */
   retomar() {
     const g = this.guarda.ler();
-    if (!g?.codigo || !g.id || !g.sala) return false;
+    if (typeof g?.codigo !== 'string' || !idValido(g.id) || !Number.isInteger(g.epoca)) return false;
+    g.sala = conferir(g.sala, { codigo: g.codigo, eu: g.id });
+    g.copia = conferir({ t: 'copia', copia: g.copia ?? null }, {})?.copia ?? null;
+    if (g.sala?.t !== 'sala') { this.guarda.gravar(null); return false; }
     this.#zerar();
     Object.assign(this, { id: g.id, codigo: g.codigo, treino: g.treino, sala: g.sala, copia: g.copia, epoca: g.epoca, ficha: g.ficha });
     if (this.treino) {
@@ -138,7 +143,7 @@ export class Mesa {
     return {
       eu: this.id, codigo: this.codigo, treino: this.treino, tempos: this.tempos, visivel: this.visivel,
       emitir: (m, { para, eu } = {}) => {
-        if (eu !== false && (!para || para === this.id)) this.#entregar(m);
+        if (eu !== false && (!para || para === this.id)) { const limpa = conferir(m, { codigo: this.codigo, eu: this.id }); if (limpa) this.#entregar(limpa); }
         if (eu !== true && para !== this.id && !this.treino) this.#descer(m, para);
       },
     };
@@ -171,7 +176,7 @@ export class Mesa {
     this.sumiu = false;
     this.comando.anunciar();
     if (this.comando.estado === 'jogo') this.comando.abrir();
-    else if (veio) this.comando.emitir({ t: 'erro', texto: 'A partida se perdeu quando a conexão caiu.' });
+    else if (veio) this.comando.emitir({ t: 'erro', texto: ERROS.perdeu });
   }
 
   // ---------- rede ----------
@@ -196,17 +201,23 @@ export class Mesa {
   }
 
   #chegou(d) {
-    if (!d || typeof d !== 'object' || typeof d.de !== 'string') return;
+    if (!d || typeof d !== 'object' || !idValido(d.de)) return;
     if (d.de === this.id) {
       // Mesma identidade em outra aba: vale a que abriu por último.
       if (d.up?.t === 'voltar' && d.aba !== this.aba) { this.#zerar(); this.#tela({ t: 'outraAba' }); }
       return;
     }
-    if (d.up) { this.comando?.receber(d.de, d.up); return; }
-    if (!d.m || !Number.isInteger(d.ep)) return;
-    if (d.m.t === 'passo') {
+    if (d.up) {
+      const up = this.comando && conferirPedido(d.up);
+      if (up) this.comando.receber(d.de, up);
+      return;
+    }
+    if (!Number.isInteger(d.ep) || d.ep < 1 || d.ep > MAX_EPOCA) return;
+    const m = conferir(d.m, { codigo: this.codigo, eu: this.id });
+    if (!m) return;
+    if (m.t === 'passo') {
       if (d.para !== this.id || d.ep < this.epoca || this.comando) return;
-      Object.assign(this, { epoca: d.ep, chefe: d.de, copia: d.m.copia, sala: d.m.sala ?? this.sala });
+      Object.assign(this, { epoca: d.ep, chefe: d.de, copia: m.copia, sala: m.sala });
       return this.#assumir();
     }
     if (d.ep < this.epoca || (d.ep === this.epoca && this.chefe && d.de !== this.chefe && d.de > this.chefe)) {
@@ -218,7 +229,7 @@ export class Mesa {
     this.epoca = d.ep;
     this.chefe = d.de;
     this.mudo = 0;
-    if (!d.para || d.para === this.id) this.#entregar(d.m);
+    if (!d.para || d.para === this.id) this.#entregar(m);
   }
 
   // Tudo o que vem de quem comanda passa por aqui, inclusive quando é este aparelho.
@@ -242,13 +253,11 @@ export class Mesa {
     if (m.t === 'inicio') {
       this.emJogo = true;
       this.abreEm = performance.now() + 1000 * (m.contagem || 0);
-      const { eus, ...estado } = m.estado;
-      return this.#tela({ ...m, time: m.jogadores.find((j) => j.id === this.id)?.time ?? 0, atraso: this.comando ? undefined : 0.3, estado: { ...estado, eu: eus[this.id] } });
+      return this.#tela({ ...m, time: m.jogadores.find((j) => j.id === this.id)?.time ?? 0, atraso: this.comando ? undefined : 0.3 });
     }
     if (m.t === 'estado') {
       if (!this.emJogo) return this.#voltarSeFaltar();
-      const { eus, ...resto } = m;
-      return this.#tela({ ...resto, eu: eus[this.id] });
+      return this.#tela(m);
     }
     this.#tela(m);
   }
