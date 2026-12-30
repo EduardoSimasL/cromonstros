@@ -1,0 +1,21 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Figuras das cartas</title><script type="module">
+// Fotografa cada forma de cada bicho para as cartas. Aberta por figuras.mjs.
+import { MOLDES, esculpirBicho } from '../docs/tres/bichos.js';
+import { Motor, M } from '../docs/tres/motor.js';
+import { pose } from '../docs/tres/pose.js';
+const G = 1200, LADO = 320, FOLGA = 6, nova = (n) => Object.assign(document.createElement('canvas'), { width: n, height: n });
+const tela = nova(G), motor = new Motor(tela, { area: [2.4, 2.4], opaco: false, sombra: 2048 });
+window.fotografar = (ids) => ids.flatMap((id) => [0, 1, 2].map((f) => {
+  const b = esculpirBicho(id, f, 0.8), m = motor.modelo(b), s = 1.5 / Math.max(b.alto, b.largo * 1.7), olho = [0, 0.75 + Math.sin(0.2) * 6, Math.cos(0.2) * 6];
+  motor.camera(M.vezes(M.perspectiva(0.42, 1, 1, 30), M.olhar(olho, [0, 0.75, 0])), olho);
+  motor.por(m, pose(m, { t: 0.9, x: 0, z: 0, giro: 0.42, s, voo: 0 })); motor.desenhar({});
+  const p = nova(G), g = p.getContext('2d', { willReadFrequently: true }); g.drawImage(tela, 0, 0);
+  // Recorta o que foi desenhado e apoia no pé do quadro.
+  const d = g.getImageData(0, 0, G, G).data; let [x0, y0, x1, y1] = [G, G, 0, 0];
+  for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) if (d[(y * G + x) * 4 + 3] > 8) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, k = (LADO - FOLGA * 2) / Math.max(w, h), q = nova(LADO), c = q.getContext('2d'); c.imageSmoothingQuality = 'high';
+  c.drawImage(p, x0, y0, w, h, (LADO - w * k) / 2, LADO - FOLGA - h * k, w * k, h * k);
+  return [`${id}${f}`, q.toDataURL('image/webp', 0.86)];
+}));
+window.ids = Object.keys(MOLDES);
+</script>

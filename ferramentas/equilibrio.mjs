@@ -1,4 +1,4 @@
-// Bot contra bot: mede duração, empates e força de cada carta. Uso: npm run equilibrio [partidas]
+// Bot contra bot: mede duração, empates e força de cada carta. Uso: npm run equilibrio [partidas] [modo]
 import { Partida, sorteador } from '../docs/jogo/simulacao.js';
 import { IDS_CARTAS, TAM_BARALHO, MODOS } from '../docs/jogo/dados.js';
 
@@ -6,7 +6,7 @@ const N = Number(process.argv[2] ?? 400);
 const sorte = sorteador(7);
 const baralho = () => [...IDS_CARTAS].map((c) => [sorte(), c]).sort((a, b) => a[0] - b[0]).slice(0, TAM_BARALHO).map((p) => p[1]);
 
-for (const modo of Object.keys(MODOS).map(Number)) {
+for (const modo of process.argv[3] ? [Number(process.argv[3])] : Object.keys(MODOS).map(Number)) {
   const uso = Object.fromEntries(IDS_CARTAS.map((c) => [c, { v: 0, j: 0, dano: 0 }]));
   const r = { a: 0, b: 0, empate: 0, coracao: 0, prorrogacao: 0, tempo: 0, quebras: 0, evol: [0, 0], pico: 0, ms: 0, ticks: 0 };
   for (let n = 0; n < N; n++) {

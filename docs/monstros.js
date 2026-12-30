@@ -1,33 +1,7 @@
-// Monstros (desenhados em bichos.js) e símbolos dos 18 tipos.
+// Figuras das cartas (fotos dos modelos 3D) e símbolos dos 18 tipos.
 import { TIPOS } from './jogo/dados.js';
-import { DESENHOS } from './bichos.js';
-import { pintar } from './pincel.js';
 
-const prontos = new Map(), guardadas = new Set();
-let paleta = null;
-// Recortes e tintas são iguais em todas as cópias de um monstro: ficam uma vez só na página.
-function guardarTintas(tintas) {
-  if (typeof document === 'undefined') return;
-  if (!paleta) {
-    paleta = document.createElement('div');
-    paleta.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
-    paleta.setAttribute('aria-hidden', 'true');
-    document.body.append(paleta);
-  }
-  let novas = '';
-  for (const [id, def] of tintas) if (!guardadas.has(id)) { guardadas.add(id); novas += def; }
-  if (novas) paleta.insertAdjacentHTML('beforeend', `<svg width="0" height="0">${novas}</svg>`);
-}
-
-export function svgMonstro(id, forma = 0) {
-  const nome = `${id}${forma}`;
-  if (!prontos.has(nome)) {
-    const { arte, tintas } = pintar(nome, DESENHOS[id][forma]);
-    guardarTintas(tintas);
-    prontos.set(nome, `<svg class="monstro m-${id}" viewBox="-86 -146 172 160" aria-hidden="true"><g class="arte">${arte}</g></svg>`);
-  }
-  return prontos.get(nome);
-}
+export const figura = (id, forma = 0) => `<img class="monstro" src="figuras/${id}${forma}.webp" alt="" width="320" height="320" draggable="false" decoding="async">`;
 
 // Símbolos próprios para os 18 tipos, em caixa de 24.
 const GLIFOS = {
@@ -52,3 +26,13 @@ const GLIFOS = {
 };
 export const icone = (tipo, extra = '') =>
   `<span class="tipo ${extra}" style="--g:${TIPOS[tipo].cor}" title="${TIPOS[tipo].nome}" role="img" aria-label="${TIPOS[tipo].nome}"><svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true">${GLIFOS[tipo]}</svg></span>`;
+
+// O mesmo símbolo como imagem, para desenhar dentro da arena.
+const imagens = new Map();
+export function imagemTipo(tipo) {
+  if (!imagens.has(tipo)) {
+    const i = new Image(); i.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-7 -7 38 38" width="96" height="96" fill="#fff"><circle cx="12" cy="12" r="17" fill="${TIPOS[tipo].cor}" stroke="#211c3b" stroke-width="3.4"/>${GLIFOS[tipo].replaceAll('var(--g)', TIPOS[tipo].cor)}</svg>`)}`;
+    imagens.set(tipo, i);
+  }
+  return imagens.get(tipo);
+}

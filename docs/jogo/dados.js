@@ -55,12 +55,24 @@ export const CARTAS = {
                poder: 'Ladeira abaixo', texto: 'Entra rolando e atropela o primeiro grupo que encontrar.' },
   bigorno:   { nome: 'Bigorno',   tipos: ['aco'],               custo: 3, vida: 780,  dano: 58, cadencia: 0.9, alcance: 235, vel: 0,  raio: 34, dura: 28,
                poder: 'Posto fixo', texto: 'Não anda. Defende o lugar com faíscas por 28 segundos.' },
-  pipaco:    { nome: 'Pipaço',    tipos: ['voador'],            custo: 3, vida: 560,  dano: 112, cadencia: 1.1, alcance: 60,  vel: 100, raio: 26, voa: true,
+  pipaco:    { nome: 'Pipaço',    tipos: ['voador'],            custo: 3, vida: 740,  dano: 116, cadencia: 1.1, alcance: 60,  vel: 100, raio: 26, voa: true,
                poder: 'Linha reta', texto: 'Ignora os monstros e voa direto para o coração.' },
   picolino:  { nome: 'Picolino',  tipos: ['gelo'],              custo: 3, vida: 440,  dano: 58, cadencia: 1.1, alcance: 190, vel: 62, raio: 26,
                poder: 'Dor de dente', texto: 'Cada acerto deixa o alvo 40% mais lento.' },
   cavuco:    { nome: 'Cavuco',    tipos: ['terra'],             custo: 4, vida: 720,  dano: 100, cadencia: 1.2, alcance: 26, vel: 88, raio: 30,
                poder: 'Por baixo', texto: 'Cava pela trilha sem ser visto e sai batendo em área.' },
+  almofara:  { nome: 'Almofara',  tipos: ['normal'],            custo: 4, vida: 1500, dano: 60, cadencia: 1.3, alcance: 26,  vel: 50, raio: 36,
+               poder: 'Colo', texto: 'Aguenta muito. Os inimigos por perto preferem bater nela.' },
+  gambule:   { nome: 'Gambule',   tipos: ['veneno'],            custo: 4, vida: 840,  dano: 54, cadencia: 1.2, alcance: 26,  vel: 58, raio: 30,
+               poder: 'Chá passado', texto: 'Solta um vapor que envenena quem fica junto. Castiga amontoado.' },
+  abajuru:   { nome: 'Abajuru',   tipos: ['psiquico'],          custo: 4, vida: 460,  dano: 64, cadencia: 1.3, alcance: 205, vel: 58, raio: 26,
+               poder: 'Apaga a luz', texto: 'De tempos em tempos, põe um inimigo para dormir.' },
+  guardrago: { nome: 'Guardrago', tipos: ['dragao'],            custo: 5, vida: 820,  dano: 88, cadencia: 1.3, alcance: 110, vel: 62, raio: 34, voa: true,
+               poder: 'Vento contra', texto: 'Voa e sopra. Cada golpe empurra o inimigo para trás.' },
+  gatuno:    { nome: 'Gatuno',    tipos: ['sombrio'],           custo: 2, vida: 380,  dano: 62, cadencia: 0.9, alcance: 24,  vel: 118, raio: 24,
+               poder: 'Mão leve', texto: 'Rápido e frágil. Cada nocaute rouba 1 moeda do rival.' },
+  novela:    { nome: 'Novelã',    tipos: ['fada'],              custo: 3, vida: 480,  dano: 46, cadencia: 1.2, alcance: 180, vel: 60, raio: 26,
+               poder: 'Cachecol', texto: 'Enrola um amigo em lã, e o próximo golpe nele não dói.' },
 };
 export const IDS_CARTAS = Object.keys(CARTAS);
 export const TAM_BARALHO = 8;
@@ -92,6 +104,13 @@ export function yTrilha(modo, i, x) {
   const desvios = MODOS[modo].trilhas === 2 ? [-185, 185] : [-245, 0, 245];
   return MUNDO.coracaoY + desvios[i] * suave(x);
 }
+// Lugares marcados em volta do coração: fileiras em leque, da frente para trás. Cada bicho ocupa um só.
+const FILEIRAS = [
+  { r: 140, graus: [0, -50, 50, -98, 98] },
+  { r: 232, graus: [-14, 14, -42, 42, -70, 70, -97, 97] },
+  { r: 322, graus: [0, -21, 21, -42, 42, -63, 63, -84, 84] },
+];
+export const LUGARES = FILEIRAS.flatMap((f, fila) => f.graus.map((g) => ({ fila, x: Math.cos((g * Math.PI) / 180) * f.r, y: Math.sin((g * Math.PI) / 180) * f.r })));
 export function trilhaMaisPerto(modo, x, y) {
   let melhor = 0, d = Infinity;
   for (let i = 0; i < MODOS[modo].trilhas; i++) {

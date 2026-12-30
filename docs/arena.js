@@ -1,6 +1,6 @@
-// Desenha a partida: interpola entre os retratos de quem comanda e solta os efeitos na hora certa.
+// Arena plana, para aparelhos sem WebGL 2. Desenha a partida: interpola entre os retratos de quem comanda e solta os efeitos na hora certa.
 import { MUNDO, CARTAS, IDS_CARTAS, TIPOS, MODOS, yTrilha } from './jogo/dados.js';
-import { svgMonstro, icone } from './monstros.js';
+import { figura, icone } from './monstros.js';
 import { tocar } from './som.js';
 
 const ATRASO = 0.16;
@@ -187,7 +187,7 @@ export class Arena {
     const [id, ci, time] = m, idCarta = IDS_CARTAS[ci], c = CARTAS[idCarta];
     const el = document.createElement('div');
     el.className = `mon ${time === this.time ? 'meu' : 'rival'}${c.voa ? ' voa' : ''}`;
-    el.innerHTML = `<div class="sombra"></div><div class="figura"><div class="vira${time === this.time ? '' : ' esq'}">${svgMonstro(idCarta)}</div></div>
+    el.innerHTML = `<div class="sombra"></div><div class="figura"><div class="vira${time === this.time ? '' : ' esq'}">${figura(idCarta)}</div></div>
       <div class="vida">${icone(c.tipos[0])}<div class="trilho"><i></i></div><div class="estados"></div></div>`;
     this.campo.append(el);
     const v = { el, idCarta, c, time, vira: el.querySelector('.vira'), barra: el.querySelector('.trilho i'), estados: el.querySelector('.estados'), forma: 0, est: -1, x: m[3], y: m[4], w: 150 * (c.raio / 30) ** 0.6 };
@@ -198,13 +198,13 @@ export class Arena {
   #atualizar(m) {
     const v = this.vivos.get(m[0]);
     if (v.vida !== m[5]) { v.vida = m[5]; v.barra.style.transform = `scaleX(${m[5] / 100})`; }
-    if (v.forma !== m[6]) { v.forma = m[6]; v.vira.innerHTML = svgMonstro(v.idCarta, m[6]); }
+    if (v.forma !== m[6]) { v.forma = m[6]; v.vira.innerHTML = figura(v.idCarta, m[6]); }
     if (v.est !== m[7]) {
       v.est = m[7];
       const s = m[7], cl = v.el.classList;
       cl.toggle('entra', !!(s & 1)); cl.toggle('rola', !!(s & 2)); cl.toggle('cava', !!(s & 4)); cl.toggle('cavando', !!(s & 4));
-      cl.toggle('parado', !!(s & 64)); cl.toggle('gelado', !!(s & 32));
-      v.estados.innerHTML = (s & 8 ? icone('agua') : '') + (s & 16 ? icone('fogo') : '') + (s & 32 ? icone('gelo') : '');
+      cl.toggle('parado', !!(s & (64 | 256))); cl.toggle('gelado', !!(s & 32));
+      v.estados.innerHTML = (s & 8 ? icone('agua') : '') + (s & 16 ? icone('fogo') : '') + (s & 32 ? icone('gelo') : '') + (s & 128 ? icone('veneno') : '') + (s & 256 ? icone('psiquico') : '') + (s & 512 ? icone('fada') : '');
     }
   }
 
@@ -279,6 +279,11 @@ export class Arena {
     } else if (e.e === 'cura') {
       const [x, y] = this.proj(e.x, e.y);
       this.aneis.push({ x, y, t: 0, cor: '#efe6ff', r: 170, chao: true });
+    } else if (e.e === 'vento') {
+      const [x, y] = this.proj(e.x, e.y);
+      this.aneis.push({ x, y, t: 0, cor: '#dff6ff', r: 110, chao: true });
+    } else if (e.e === 'roubou') {
+      if (e.t === this.time) { this.#texto(this.proj(e.x, e.y), '+1 moeda', 26, '#ffcf33'); tocar('evolui'); }
     } else if (e.e === 'raio') {
       this.raios.push({ ids: e.ids, t: 0 });
     } else if (e.e === 'combo') {

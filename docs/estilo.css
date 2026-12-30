@@ -34,12 +34,13 @@ input:not([type=radio]), select { min-height: 48px; border: 3px solid var(--tint
 /* capa */
 #menu { display: grid; grid-template-columns: minmax(0, 1fr) 420px; align-items: center; gap: 48px; padding: 40px max(32px, calc((100vw - 1180px) / 2)); overflow: hidden; }
 .capa { position: relative; align-self: stretch; display: flex; flex-direction: column; justify-content: center; min-height: 560px; padding-bottom: 210px; }
-.capa h1 { font-size: clamp(3.4rem, 8.6vw, 7.2rem); line-height: .88; color: var(--sol); text-transform: uppercase; letter-spacing: -.01em; text-shadow: 0 6px 0 var(--capa2); }
+/* O nome cabe em uma linha: a largura livre dividida pela largura da palavra. */
+.capa h1 { font-size: min((100vw - 532px) / 8.9, 5rem); white-space: nowrap; line-height: 1; color: var(--sol); text-transform: uppercase; letter-spacing: -.01em; text-shadow: 0 6px 0 var(--capa2); }
 .capa p { color: #dff3ea; font-size: 1.2rem; max-width: 30em; margin-top: 20px; text-wrap: balance; }
 #vitrine { position: absolute; left: 0; right: 0; bottom: 0; height: 200px; display: flex; align-items: flex-end; gap: 0; }
 #vitrine > div { flex: 1 1 0; min-width: 0; height: 170px; transform: rotate(var(--r)) translateY(var(--y)); }
-.ficha { background: var(--papel); border-radius: 18px; padding: 26px; display: grid; gap: 16px; box-shadow: 0 0 0 6px var(--sol), 0 24px 50px #0006; }
-#opcoes, #convite { display: grid; gap: 14px; }
+.ficha { background: var(--papel); border-radius: 18px; padding: 26px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; box-shadow: 0 0 0 6px var(--sol), 0 24px 50px #0006; }
+#opcoes, #convite { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .campo-texto { font-weight: 600; display: grid; gap: 6px; }
 .modos { border: 0; padding: 0; margin: 0; display: flex; gap: 8px; }
 .modos legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
@@ -48,7 +49,7 @@ input:not([type=radio]), select { min-height: 48px; border: 3px solid var(--tint
 .modos span { display: grid; place-items: center; height: 58px; border: 3px solid var(--tinta); border-radius: 10px; background: #fff; font: 400 1.25rem var(--titulo); }
 .modos input:checked + span { background: var(--tinta); color: var(--sol); }
 .modos input:focus-visible + span { outline: 3px solid var(--meu-f); outline-offset: 2px; }
-.linha > #treinar { flex: 1; } #nivel { width: 118px; } #codigo { flex: 1; text-transform: uppercase; font-weight: 700; letter-spacing: .12em; } #codigo::placeholder { text-transform: none; letter-spacing: 0; font-weight: 500; color: #6b6780; }
+.linha > #treinar { flex: 1; } #nivel { width: 118px; } #codigo { flex: 1; min-width: 0; text-transform: uppercase; font-weight: 700; letter-spacing: .12em; } #codigo::placeholder { text-transform: none; letter-spacing: 0; font-weight: 500; color: #6b6780; }
 .ficha nav { display: flex; flex-wrap: wrap; justify-content: space-between; border-top: 2px dashed #cfc9b4; padding-top: 6px; }
 
 /* sala */
@@ -80,12 +81,16 @@ input:not([type=radio]), select { min-height: 48px; border: 3px solid var(--tint
 .dica .rot { color: #cfe9de; } .so-estreito { display: none; align-items: center; gap: 4px; }
 .relogio { text-align: center; min-width: 92px; } #tempo { font: 400 1.9rem/1 var(--titulo); color: var(--sol); font-variant-numeric: tabular-nums; } #ritmo { display: block; font: 700 .95rem/1.3 var(--estreita); }
 #palco { position: relative; display: grid; place-items: center; min-height: 0; min-width: 0; overflow: hidden; }
-#campo { position: relative; border-radius: 12px; box-shadow: 0 0 0 4px var(--papel); cursor: default; --e: 1; }
-#campo > svg, #campo > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 12px; }
-#campo > canvas.ar { z-index: 5000; pointer-events: none; }
-#campo .proibido { position: absolute; background: repeating-linear-gradient(45deg, #211c3b66 0 10px, #211c3b33 10px 20px); opacity: 0; transition: opacity .15s; z-index: 4000; pointer-events: none; border-radius: 12px; }
-#campo.colando .proibido { opacity: 1; } #campo.colando { cursor: crosshair; }
+#campo { position: absolute; inset: 0; background: #a8d99c; cursor: default; touch-action: none; }
+#campo > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } #campo > canvas.ar { pointer-events: none; }
+#campo.colando { cursor: crosshair; }
 
+/* Arena plana: só nos aparelhos sem WebGL 2. */
+#campo.plano { position: relative; inset: auto; border-radius: 12px; box-shadow: 0 0 0 3px var(--papel); --e: 1; }
+.plano > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } .plano > :is(svg, canvas) { border-radius: 12px; } #campo.plano > canvas.ar { z-index: 5000; }
+.plano .proibido { position: absolute; background: repeating-linear-gradient(45deg, #211c3b66 0 10px, #211c3b33 10px 20px); opacity: 0; transition: opacity .15s; z-index: 4000; pointer-events: none; border-radius: 12px; }
+.plano.colando .proibido { opacity: 1; }
+.mon.anda .monstro { animation: trote .15s linear infinite alternate; } .mon.ataca .monstro { animation: bote .3s cubic-bezier(.3, 0, .3, 1); } .mon.apanha .monstro { filter: brightness(1.7); } .mon.cava .monstro { opacity: .35; }
 .mon { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
 .mon .figura { position: absolute; inset: 0; transition: scale .25s; }
 .mon .vira { position: absolute; inset: 0; }
@@ -95,7 +100,7 @@ input:not([type=radio]), select { min-height: 48px; border: 3px solid var(--tint
 .mon.entra .figura { animation: colar .5s cubic-bezier(.2, 1.4, .4, 1) both; } .mon.entra { filter: saturate(.5); }
 .mon.cai .figura { animation: cair .38s ease-in both; } .mon.cai .vida, .mon.cai .sombra { display: none; }
 .mon.evolui .figura { animation: evoluir .6s ease-out; }
-.mon.gelado .arte { filter: hue-rotate(20deg) saturate(.7) brightness(1.1); }
+.mon.gelado .monstro { filter: hue-rotate(20deg) saturate(.7) brightness(1.1); }
 .mon.parado .figura { filter: saturate(.35) brightness(1.15); }
 .vida { position: absolute; left: 50%; top: -4%; transform: translateX(-50%); display: flex; align-items: center; gap: 0; font-size: max(9px, calc(17px * var(--e))); }
 .mon.voa .vida { top: -36%; }
@@ -129,7 +134,7 @@ input:not([type=radio]), select { min-height: 48px; border: 3px solid var(--tint
 .carta .custo { position: absolute; left: -10px; top: -10px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--sol); border: 3px solid var(--tinta); font: 400 1rem/1 var(--titulo); z-index: 2; }
 .carta .efeito { position: absolute; right: -9px; top: -9px; min-width: 34px; height: 26px; padding: 0 6px; display: grid; place-items: center; border-radius: 7px; border: 3px solid var(--tinta); font: 700 1rem/1 var(--estreita); background: #cfd8e2; z-index: 2; }
 .carta .efeito.otimo { background: var(--sol); }
-.carta.cara { filter: grayscale(.85) brightness(.78); }
+.carta.cara { filter: grayscale(.5) brightness(.7); }
 .carta:not(.cara):hover { translate: 0 -5px; } .carta.escolhida { translate: 0 -12px; box-shadow: 0 0 0 4px var(--sol); }
 .carta.proxima { width: 58px; height: 74px; border-width: 2px; opacity: .8; pointer-events: none; } .carta.proxima .fig { height: 46px; top: 5px; } .carta.proxima .nome { font-size: .72rem; bottom: 4px; }
 .carta.voando { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; transition: none; opacity: .92; margin: 0; }
@@ -141,8 +146,7 @@ input:not([type=radio]), select { min-height: 48px; border: 3px solid var(--tint
 .moedas div::before { background-image: radial-gradient(circle closest-side, #17543f 74%, var(--tinta) 78% 96%, transparent 100%); }
 .moedas div::after { background-image: radial-gradient(circle closest-side, #ffe487 38%, #d99a00 42% 50%, var(--sol) 54% 74%, var(--tinta) 78% 96%, transparent 100%); clip-path: inset(0 calc(100% - var(--v)) 0 0); }
 
-/* A primeira forma é pequena na arena; nas cartas ela pode ocupar o quadro. */
-.carta .fig > .monstro, .cromo .fig > .monstro { transform: scale(1.32); transform-origin: 50% 92%; }
+.monstro { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; user-select: none; -webkit-user-drag: none; }
 
 /* janelas */
 dialog { border: 0; border-radius: 18px; padding: 24px; background: var(--papel); color: var(--tinta); width: min(1000px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; box-shadow: 0 0 0 6px var(--sol), 0 30px 80px #000a; }
@@ -166,19 +170,23 @@ dialog header { display: flex; align-items: center; gap: 16px; margin-bottom: 14
 @keyframes colar { from { transform: scale(1.7) rotate(-14deg); opacity: 0; } }
 @keyframes cair { to { transform: rotate(80deg) translateY(30%) scale(.6); opacity: 0; } }
 @keyframes evoluir { 30% { transform: scale(1.35, .8); filter: brightness(2.4) saturate(0); } 60% { transform: scale(.85, 1.3); } }
+@keyframes trote { from { transform: translateY(0) rotate(-1.5deg); } to { transform: translateY(-5px) rotate(2deg); } }
+@keyframes bote { 35% { transform: translateX(15%) rotate(7deg) scale(1.06); } }
+@keyframes gira { to { transform: rotate(360deg); } }
 @keyframes pulsar { 0%, 60%, 100% { transform: scale(1); } 20% { transform: scale(1.08); } }
 @keyframes tremer { 25% { transform: translateX(-3%); } 75% { transform: translateX(3%); } }
 @keyframes faixa { 0% { transform: scale(1.5); opacity: 0; } 9%, 78% { transform: none; opacity: 1; } 100% { opacity: 0; } }
 
 @media (max-width: 900px) {
   #menu { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 26px 18px; align-content: start; }
-  .capa { min-height: 0; padding-bottom: 118px; } .capa h1 { font-size: clamp(2.6rem, 15vw, 5.5rem); } .capa p { font-size: 1.05rem; margin-top: 12px; }
+  .capa { min-height: 0; padding-bottom: 118px; } .capa h1 { font-size: min((100vw - 36px) / 8.9, 5rem); } .capa p { font-size: 1.05rem; margin-top: 12px; }
   #vitrine { height: 108px; } #vitrine > div { height: 92px; } #vitrine > div:nth-child(n+5) { display: none; }
   .topo-sala { grid-template-columns: auto 1fr; } .topo-sala .link { grid-column: 1 / -1; } .topo-sala h2 { text-align: right; font-size: 1.5rem; }
   .mesa { grid-template-columns: 1fr 1fr; gap: 6px 12px; padding-inline: 10px; } .mao-area { grid-column: 1 / -1; grid-row: 1; justify-self: center; } .mesa .extras button { min-height: 34px; }
   .placar { padding: 6px 10px; gap: 10px; } .dica .rot { display: none; } .so-estreito { display: inline-flex; } .relogio { min-width: 66px; } #tempo { font-size: 1.4rem; }
   .carta { width: 74px; height: 94px; } .carta .fig { height: 60px; } .carta .nome { font-size: .84rem; bottom: 4px; } .carta .custo { width: 27px; height: 27px; font-size: .85rem; } .carta .efeito { min-width: 28px; height: 22px; font-size: .88rem; } .carta.proxima { width: 44px; height: 58px; } .carta.proxima .fig { height: 34px; } .carta.proxima .nome { display: none; }
 }
+@media (max-width: 350px) { .ficha { padding: 18px 14px; } #nivel { width: 100px; } #treinar { padding-inline: 8px; } }
 @media (max-width: 560px) {
   .paginas { grid-template-columns: 1fr; } .pagina + .pagina { box-shadow: inset 0 12px 16px -12px #0006; } .lugar { min-height: 60px; }
   dialog { padding: 16px; } dialog header { flex-wrap: wrap; gap: 6px 12px; }
@@ -195,7 +203,6 @@ dialog header { display: flex; align-items: center; gap: 16px; margin-bottom: 14
   .placar { padding: max(6px, env(safe-area-inset-top)) 10px 5px; gap: 8px; }
   .barra-coracao { height: 18px; margin: 2px 0 4px; } .barra-coracao b { line-height: 18px; }
   .dica { gap: 5px; } .dica .tipo { font-size: .84rem; }
-  #campo { box-shadow: 0 0 0 3px var(--papel); }
   #faixa div { font-size: clamp(1rem, 5.2vw, 1.6rem); max-width: 100%; text-wrap: balance; }
   .mesa { position: relative; display: block; padding: 12px 8px max(8px, env(safe-area-inset-bottom)); }
   .mao-area { width: 100%; justify-self: stretch; }

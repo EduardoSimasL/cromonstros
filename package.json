@@ -8,6 +8,7 @@
     "start": "node servidor/index.js",
     "test": "node --experimental-websocket --test testes/",
     "equilibrio": "node ferramentas/equilibrio.mjs",
+    "figuras": "node --experimental-websocket ferramentas/figuras.mjs",
     "tipos": "node ferramentas/buscar-tipos.mjs"
   },
   "engines": { "node": ">=20" }

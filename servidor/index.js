@@ -9,7 +9,7 @@ import { atender } from './repasse.js';
 
 const RAIZ = fileURLToPath(new URL('..', import.meta.url));
 const BASE = join(RAIZ, 'docs');
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json' };
 
 const ipLocal = () => Object.values(networkInterfaces()).flat().find((i) => i.family === 'IPv4' && !i.internal)?.address;
 

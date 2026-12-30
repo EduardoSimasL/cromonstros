@@ -5,7 +5,7 @@ const ESPERA = { entrada: 8000, batida: 15000, tentativa: 1500 };
 export class Canal {
   constructor(endereco, sala, { aoReceber, aoConectar }, espera = {}) {
     this.endereco = endereco;
-    this.topico = `realtime:cromo:${sala}`;
+    this.topico = `realtime:cromo2:${sala}`;
     this.aoReceber = aoReceber;
     this.aoConectar = aoConectar;
     this.espera = { ...ESPERA, ...espera };

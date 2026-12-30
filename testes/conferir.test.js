@@ -12,7 +12,7 @@ function gravar(modo, semente, cada) {
   const c = new Comando({ eu: outro, codigo: 'ABCD', modo, tempos: {}, visivel: () => true, emitir: (m) => cada(json(m)) });
   c.sentar(outro, 'Ana', baralho); c.sentar(eu, 'Bia', baralho);
   c.anunciar(); c.comecar(); c.fechar();
-  const p = c.partida = new Partida({ modo, semente, jogadores: c.partida.jogadores.map((j, i) => ({ id: j.id, nome: j.nome, time: j.time, bot: true, nivel: 'dificil', baralho: IDS_CARTAS.slice((i + semente) % 5, (i + semente) % 5 + 8) })) });
+  const p = c.partida = new Partida({ modo, semente, jogadores: c.partida.jogadores.map((j, i) => ({ id: j.id, nome: j.nome, time: j.time, bot: true, nivel: 'dificil', baralho: IDS_CARTAS.slice((i * 3 + semente) % 11, (i * 3 + semente) % 11 + 8) })) });
   for (let n = 1; !p.fim; n++) {
     p.tick();
     if (n % 4 === 0) cada(json({ ...p.retrato(p.tirarEventos()), eus: { [eu]: p.particular(eu) } }));
@@ -22,15 +22,18 @@ function gravar(modo, semente, cada) {
 }
 
 test('nenhuma mensagem verdadeira é barrada nem alterada', () => {
-  let n = 0;
+  let n = 0, sinais = 0;
+  const vistos = new Set();
   for (const modo of [1, 2, 3]) for (let s = 1; s <= 12; s++) gravar(modo, s, (m) => {
     const limpa = conferir(m, contexto);
     assert.ok(limpa, JSON.stringify(m).slice(0, 300));
     n++;
-    if (m.t === 'estado') { const { eus, ...resto } = m; assert.deepEqual(json(limpa), { ...resto, eu: eus[eu], ev: resto.ev.map((e) => { const { j, ...r } = e; return r; }) }); }
+    if (m.t === 'estado') { for (const e of m.ev) vistos.add(e.e); for (const x of m.m) sinais |= x[7]; const { eus, ...resto } = m; assert.deepEqual(json(limpa), { ...resto, eu: eus[eu], ev: resto.ev.map((e) => { const { j, ...r } = e; return r; }) }); }
     else if (m.t !== 'inicio') assert.deepEqual(json(limpa), m);
   });
   assert.ok(n > 10000);
+  for (const e of ['vento', 'sono', 'roubou', 'cura', 'raio', 'combo']) assert.ok(vistos.has(e), e);
+  assert.equal(sinais, 1023);
 });
 
 test('campo adulterado nunca passa adiante', () => {

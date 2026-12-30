@@ -1,8 +1,8 @@
 import { CARTAS, IDS_CARTAS, TIPOS, ORDEM_TIPOS, MODOS, REGRAS, TAM_BARALHO, BARALHO_PADRAO, baralhoValido, multiplicador, fraquezasDe } from './jogo/dados.js';
 import { Mesa } from './mesa.js';
 import { enderecoDaRede } from './config.js';
-import { svgMonstro, icone } from './monstros.js';
-import { Arena } from './arena.js';
+import { figura, icone } from './monstros.js';
+import { Arena3D, prepararModelos } from './tres/arena3d.js';
 import * as som from './som.js';
 
 const $ = (s) => document.querySelector(s);
@@ -16,8 +16,18 @@ function recado(texto) { const r = $('#recado'); r.textContent = texto; r.classL
 function faixa(texto, boa) { const d = document.createElement('div'); d.textContent = texto; d.className = boa ? 'boa' : ''; $('#faixa').replaceChildren(d); }
 
 // ---------- conexão ----------
-let sala = null, partida = null, eu = null, treino = false, encerrando = false;
-const arena = new Arena($('#campo'), { aviso: faixa });
+let sala = null, partida = null, eu = null, ultimo = null, treino = false, encerrando = false;
+// Aparelho sem 3D, ou lento demais para ele, joga a mesma partida na arena plana.
+let arena = null, plana = false;
+const lembrado = () => { try { return sessionStorage.getItem('plana') === '1'; } catch { return false; } };
+async function aplanar() {
+  plana = true; try { sessionStorage.setItem('plana', '1'); } catch { /* sem espaço: mede de novo na próxima */ }
+  const { Arena } = await import('./arena.js');
+  arena?.fechar(); $('#campo').classList.add('plano'); arena = new Arena($('#campo'), { aviso: faixa });
+  if (partida && ultimo) arena.iniciar({ ...partida, estado: { ...ultimo, ev: [], feito: false } });
+}
+try { if (!lembrado()) arena = new Arena3D($('#campo'), { aviso: faixa, naoDa: aplanar }); } catch { /* sem WebGL 2 */ }
+if (!arena) await aplanar();
 const guarda = {
   ler: () => { try { return JSON.parse(sessionStorage.getItem('mesa')); } catch { return null; } },
   gravar: (v) => { try { v ? sessionStorage.setItem('mesa', JSON.stringify(v)) : sessionStorage.removeItem('mesa'); } catch { /* sem espaço: só perde a volta */ } },
@@ -91,8 +101,8 @@ function atualizarConvite() {
   $('#convite').hidden = !c; $('#opcoes').hidden = !!c; $('#codigo-convite').textContent = c;
 }
 addEventListener('hashchange', () => { if (!sala) atualizarConvite(); });
-$('#vitrine').innerHTML = [['luvante', 1, -7, 4], ['fornalho', 2, 4, -8], ['baldrego', 1, -3, 6], ['fiozo', 2, 6, -4], ['cavuco', 2, -5, 8], ['picolino', 1, 5, -2]]
-  .map(([id, f, r, y]) => `<div class="anda" style="--r:${r}deg;--y:${y}px">${svgMonstro(id, f)}</div>`).join('');
+$('#vitrine').innerHTML = [['luvante', 1, -5, 2], ['guardrago', 2, 2, -8], ['picolino', 1, -3, 4], ['bigorno', 2, 3, -4], ['novela', 1, -4, 4], ['gatuno', 1, 5, -2]]
+  .map(([id, f, r, y]) => `<div style="--r:${r}deg;--y:${y}px">${figura(id, f)}</div>`).join('');
 
 document.addEventListener('click', (e) => {
   const abre = e.target.closest('[data-abre]');
@@ -103,7 +113,7 @@ document.addEventListener('click', (e) => {
 // ---------- baralho ----------
 $('#cromos').innerHTML = IDS_CARTAS.map((id) => {
   const c = CARTAS[id];
-  return `<button class="cromo" data-id="${id}" style="--c:${corDe(id)}"><div class="fig">${svgMonstro(id)}</div>
+  return `<button class="cromo" data-id="${id}" style="--c:${corDe(id)}"><div class="fig">${figura(id).replace('<img ', '<img loading="lazy" ')}</div>
     <div><strong>${c.nome}</strong><div class="meta">${c.tipos.map((t) => icone(t)).join('')}<span>${c.custo} moedas</span></div></div>
     <p><b>${c.poder}.</b> ${c.texto}</p></button>`;
 }).join('');
@@ -123,7 +133,7 @@ function desenharAlbum() {
 }
 $('#album').addEventListener('close', () => {
   if (!baralhoValido(baralho)) { baralho = ler('baralho', null); if (!baralhoValido(baralho)) baralho = [...BARALHO_PADRAO]; recado('Baralho incompleto: mantive o anterior.'); desenharAlbum(); return; }
-  localStorage.setItem('baralho', JSON.stringify(baralho));
+  localStorage.setItem('baralho', JSON.stringify(baralho)); montar();
   if (sala) manda({ t: 'baralho', baralho });
 });
 desenharAlbum();
@@ -184,7 +194,6 @@ $('#copiar').onclick = async () => {
 };
 
 // ---------- placar e mão ----------
-let ultimo = null;
 function prepararPlacar() {
   ultimo = null; eu = null; maoAtual = ''; soltar(); menuPartida(false);
   for (const [sel, t] of [['.meu', partida.time], ['.deles', 1 - partida.time]]) {
@@ -230,8 +239,8 @@ function desenharMao(forcar) {
   if (chave !== maoAtual || forcar) {
     maoAtual = chave;
     mao.innerHTML = eu.h.map((id, i) => `<button class="carta" data-i="${i}" style="--c:${corDe(id)}" aria-label="${CARTAS[id].nome}, ${nomeTipo(CARTAS[id].tipos[0])}, custa ${CARTAS[id].custo} moedas">
-      <span class="custo">${CARTAS[id].custo}</span><span class="sobre"></span><div class="fig">${svgMonstro(id)}</div><span class="nome">${CARTAS[id].nome}</span></button>`).join('')
-      + `<div class="carta proxima" style="--c:${corDe(eu.x)}" title="Próxima"><div class="fig">${svgMonstro(eu.x)}</div><span class="nome">A seguir</span></div>`;
+      <span class="custo">${CARTAS[id].custo}</span><span class="sobre"></span><div class="fig">${figura(id)}</div><span class="nome">${CARTAS[id].nome}</span></button>`).join('')
+      + `<div class="carta proxima" style="--c:${corDe(eu.x)}" title="Próxima"><div class="fig">${figura(eu.x)}</div><span class="nome">A seguir</span></div>`;
     if (escolhida !== null) mao.children[escolhida]?.classList.add('escolhida');
   }
   eu.h.forEach((id, i) => {
@@ -320,7 +329,7 @@ function mostrarFim(m) {
   $('#fim-motivo').textContent = m.motivo === 'coracao' ? (ganhou ? 'Vocês racharam o coração do outro time.' : 'Nosso coração rachou.') : `Vida do coração: nós ${a}%, eles ${b}%.`;
   $('#fim-lista').replaceChildren(...m.jogadores.sort((x, y) => (x.time === partida.time ? 0 : 1) - (y.time === partida.time ? 0 : 1)).map((j) => {
     const li = document.createElement('li'); if (j.time !== partida.time) li.className = 'rival';
-    const f = document.createElement('div'); f.className = 'fig'; if (j.destaque) f.innerHTML = svgMonstro(j.destaque, 2);
+    const f = document.createElement('div'); f.className = 'fig'; if (j.destaque) f.innerHTML = figura(j.destaque, 2);
     const n = document.createElement('span'); n.textContent = j.nome; const d = document.createElement('span'); d.textContent = `${j.dano} no coração`;
     li.append(f, n, d); return li;
   }));
@@ -337,6 +346,9 @@ $('#fim-sala').onclick = () => { if (treino) return sair(); $('#fim').close(); p
 $('#fim').addEventListener('cancel', (e) => e.preventDefault());
 
 // ---------- partida ----------
+// Enquanto a pessoa está no menu, os modelos vão sendo montados em segundo plano.
+function montar() { if (!plana) prepararModelos(baralho, sala?.modo ?? modo()); }
+setTimeout(montar, 400);
 atualizarConvite();
 // Quem abriu o convite de outra sala quer essa, não a que ficou guardada nesta aba.
 const convidado = $('#codigo-convite').textContent;

@@ -164,3 +164,68 @@ test('a partida copiada continua igual à original', () => {
     assert.deepEqual(b.fim, a.fim);
   }
 });
+
+test('em volta do coração cada bicho tem o próprio lugar', () => {
+  const p = nova(3);
+  p.coracoes[1].recarga = 1e9; p.coracoes[1].escudo = p.coracoes[1].maxEscudo = 1e9;
+  const turma = Array.from({ length: 12 }, (_, i) => { const m = soltar(p, 0, i % 3 ? 'repolhao' : 'fiozo', 700, 200 + i * 30); m.x = 1200; m.entra = 0; return m; });
+  rodar(p, 14);
+  const lugares = turma.map((m) => m.lugar);
+  assert.ok(lugares.every((l) => l >= 0) && new Set(lugares).size === turma.length, lugares.join());
+  for (const a of turma) for (const b of turma) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 45, `${a.id} em cima de ${b.id}`);
+});
+
+test('almofara chama a briga para si', () => {
+  const p = nova();
+  p.coracoes.forEach((c) => { c.recarga = 1e9; });
+  const de = soltar(p, 1, 'fiozo', 900, 195), perto = soltar(p, 0, 'fiozo', 740, 195), colo = soltar(p, 0, 'almofara', 690, 195);
+  for (const m of [de, perto, colo]) { m.entra = 0; m.parado = 100; } de.parado = 0;
+  p.tick();
+  assert.equal(de.alvo, colo);
+});
+
+test('gambule envenena quem fica junto, menos quem é de aço', () => {
+  const p = nova();
+  const g = soltar(p, 0, 'gambule', 700, 195), a = soltar(p, 1, 'repolhao', 900, 195), b = soltar(p, 1, 'bigorno', 900, 195);
+  for (const m of [g, a, b]) { m.entra = 0; m.recarga = 1e9; } a.x = 770; b.x = 640; a.parado = 1e9;
+  const antes = [a.vida, b.vida]; rodar(p, 2);
+  assert.ok(a.vida < antes[0] && a.veneno > 0); assert.equal(b.vida, antes[1]);
+  assert.ok(p.retrato([]).m.find((m) => m[0] === a.id)[7] & 128);
+});
+
+test('abajuru faz dormir, e sombrio não dorme', () => {
+  for (const [carta, dorme] of [['repolhao', true], ['gatuno', false]]) {
+    const p = nova();
+    p.coracoes.forEach((c) => { c.recarga = 1e9; });
+    const c = soltar(p, 0, 'abajuru', 700, 195), o = soltar(p, 1, carta, 900, 195); c.entra = o.entra = 0; c.recarga = 1e9; o.vida = o.max = 1e6;
+    let viu = false, parou = true;
+    for (let i = 0; i < 40; i++) { const x = o.x, antes = o.sono > 0.1; p.tick(); viu ||= o.sono > 0; if (antes && Math.abs(o.x - x) > 1e-6) parou = false; }
+    assert.equal(viu, dorme, carta); assert.ok(parou);
+  }
+});
+
+test('guardrago empurra o inimigo para trás', () => {
+  const p = nova();
+  const g = soltar(p, 0, 'guardrago', 700, 195), o = soltar(p, 1, 'fornalho', 900, 195); g.entra = o.entra = 0; o.parado = 1e9; o.x = 800; o.vida = o.max = 1e6;
+  rodar(p, 3);
+  assert.ok(o.x > 830, `${o.x}`);
+});
+
+test('gatuno rouba uma moeda a cada nocaute', () => {
+  const p = nova();
+  const g = soltar(p, 0, 'gatuno', 700, 195), o = soltar(p, 1, 'fiozo', 900, 195); g.entra = o.entra = 0; o.parado = 1e9; o.x = 750; o.vida = 5;
+  const [a, b] = [g.dono, o.dono]; a.energia = 4; b.energia = 6;
+  let roubo = null; for (let i = 0; i < 30 && !roubo; i++) { p.tick(); roubo = p.tirarEventos().find((e) => e.e === 'roubou'); }
+  assert.equal(roubo.t, 0); assert.ok(a.energia > 5 && b.energia < 6.7);
+});
+
+test('a lã da novelã segura um golpe e acaba', () => {
+  const p = nova();
+  const n = soltar(p, 0, 'novela', 600, 195), a = soltar(p, 0, 'repolhao', 660, 195); n.entra = a.entra = 0; n.recarga = a.recarga = 1e9;
+  for (let i = 0; i < 40 && !a.la; i++) p.tick();
+  assert.equal(a.la, 1); n.parado = 1e9;
+  const o = soltar(p, 1, 'fornalho', 900, 195); o.entra = 0; o.x = a.x + 150; o.y = a.y; const vida = a.vida;
+  for (let i = 0; i < 60 && a.la; i++) p.tick();
+  assert.ok(!a.la && a.vida >= vida && a.queima === 0);
+  rodar(p, 3); assert.ok(a.vida < a.max && a.queima > 0);
+});

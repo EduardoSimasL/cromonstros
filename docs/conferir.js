@@ -1,7 +1,7 @@
 // Tudo o que chega de outro aparelho passa por aqui antes de ser usado ou mostrado.
 // Quem tem o código da sala pode mandar qualquer coisa: só sai daqui o que tem a forma,
 // o tamanho e os valores esperados. O resto vira null e é ignorado.
-import { CARTAS, TIPOS, MODOS, baralhoValido } from './jogo/dados.js';
+import { CARTAS, TIPOS, MODOS, LUGARES, baralhoValido } from './jogo/dados.js';
 
 export const FRASES = ['Boa!', 'Ajuda aqui!', 'Todos no coração!', 'Valeu!'];
 export const ERROS = {
@@ -38,6 +38,7 @@ const EVENTOS = {
   colou: (e) => ({ c: carta(e.c), x: X(e.x), y: X(e.y), t: int(e.t, 0, 1) }),
   impacto: (e) => ({ c: carta(e.c), x: X(e.x), y: X(e.y) }),
   cura: (e) => ({ x: X(e.x), y: X(e.y) }),
+  vento: (e) => ({ x: X(e.x), y: X(e.y) }), sono: (e) => ({ id: ref(e.id) }), roubou: (e) => ({ t: int(e.t, 0, 1), x: X(e.x), y: X(e.y) }),
   raio: (e) => ({ ids: lista(e.ids, 1, 4, ref) }),
   combo: (e) => ({ n: um(e.n, ['choque', 'fogareu', 'congela']), x: X(e.x), y: X(e.y) }),
   escudoQuebrou: (e) => ({ t: int(e.t, 0, 1) }), escudoTrocou: (e) => ({ t: int(e.t, 0, 1) }), escudoVoltou: (e) => ({ t: int(e.t, 0, 1) }),
@@ -48,7 +49,7 @@ const mao = (e) => e && { n: num(obj(e).n, 0, 10), h: lista(e.h, 4, 4, carta), x
 const retrato = (m, eu) => ({
   t: 'estado', k: num(m.k, 0, 600), f: um(m.f, ['normal', 'prorrogacao']), r: int(m.r, 1, 3),
   m: lista(m.m, 0, 300, (a) => (Array.isArray(a) && a.length === 8 ? [
-    int(a[0], 1, 1e6), int(a[1], 0, Object.keys(CARTAS).length - 1), int(a[2], 0, 1), X(a[3]), X(a[4]), int(a[5], 0, 100), int(a[6], 0, 2), int(a[7], 0, 127),
+    int(a[0], 1, 1e6), int(a[1], 0, Object.keys(CARTAS).length - 1), int(a[2], 0, 1), X(a[3]), X(a[4]), int(a[5], 0, 100), int(a[6], 0, 2), int(a[7], 0, 1023),
   ] : falha())),
   c: lista(m.c, 2, 2, (c) => ({ v: num(obj(c).v, 0, 1e6), x: num(c.x, 1, 1e6), e: num(c.e, 0, 1e6), xe: num(c.xe, 1, 1e6), p: tipo(c.p), q: tipo(c.q), s: num(c.s, -5, 100), a: num(c.a, 0, 100) })),
   ev: lista(m.ev, 0, 1000, (e) => ({ e: chave(obj(e).e, EVENTOS), ...EVENTOS[e.e](e) })),
@@ -101,7 +102,7 @@ function copia(o) {
   num(o.tempo, 0, 600); um(o.fase, ['normal', 'prorrogacao']); int(o.proximoId, 1, 1e6); int(o.semente, 0, 2 ** 32);
   lista(o.jogadores, n * 2, n * 2, (j) => { idJogador(obj(j).id); int(j.time, 0, 1); num(j.energia, 0, 10); lista(j.mao, 4, 4, carta); lista(j.fila, 4, 4, carta); Object.keys(obj(j.porCarta)).forEach(carta); });
   lista(o.coracoes, 2, 2, (c, t) => { um(obj(c).time, [t]); if (c.ehCoracao !== true) falha(); lista(c.roda, 1, 18, tipo); int(c.giro, 0, 1e5); for (const k of ['x', 'y', 'raio', 'vida', 'max', 'escudo', 'maxEscudo', 'troca', 'exposto', 'recarga']) num(c[k], -1e6, 1e6); });
-  lista(o.monstros, 0, 400, (m) => { int(obj(m).id, 1, 1e6); carta(m.idCarta); int(m.time, 0, 1); int(m.forma, 0, 2); int(m.trilha, 0, MODOS[n].trilhas - 1); if (!o.jogadores.some((j) => j.id === m.dono)) falha(); lista(m.socos, 0, 500, (s) => s); for (const k of ['x', 'y', 'raio', 'vida', 'max', 'xp', 'entra', 'procura', 'recarga', 'cura', 'molhado', 'queima', 'lento', 'parado']) num(m[k], -1e6, 1e6); });
+  lista(o.monstros, 0, 400, (m) => { int(obj(m).id, 1, 1e6); carta(m.idCarta); int(m.time, 0, 1); int(m.forma, 0, 2); int(m.trilha, 0, MODOS[n].trilhas - 1); int(m.lugar, -1, LUGARES.length - 1); if (!o.jogadores.some((j) => j.id === m.dono)) falha(); lista(m.socos, 0, 500, (s) => s); for (const k of ['x', 'y', 'raio', 'vida', 'max', 'xp', 'entra', 'procura', 'recarga', 'poder', 'molhado', 'queima', 'lento', 'parado', 'veneno', 'sono', 'la']) num(m[k], -1e6, 1e6); });
   lista(o.golpes, 0, 1000, (g) => { num(obj(g).em, -10, 10); num(g.dano, 0, 1e5); int(g.origem, -2, 1e6); int(g.alvo, -2, 1e6); if (g.monstro !== null) int(g.monstro, 1, 1e6); });
   return o;
 }

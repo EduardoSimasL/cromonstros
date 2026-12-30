@@ -1,6 +1,6 @@
 // A partida inteira roda aqui, no aparelho que comanda a sala. Os outros só desenham o que recebem.
 import {
-  MUNDO, TICK, CARTAS, IDS_CARTAS, MODOS, REGRAS, ORDEM_TIPOS,
+  MUNDO, TICK, CARTAS, IDS_CARTAS, MODOS, REGRAS, ORDEM_TIPOS, LUGARES,
   multiplicador, fraquezasDe, yTrilha, trilhaMaisPerto,
 } from './dados.js';
 import { pensar } from './bot.js';
@@ -111,8 +111,8 @@ export class Partida {
       id: this.proximoId++, idCarta, carta: c, dono, time: dono.time, x, y, raio: c.raio,
       vida: c.vida, max: c.vida, forma: 0, xp: 0, entra: 0.8, alvo: null, procura: 0, recarga: 0.2,
       trilha: trilhaMaisPerto(this.modo, x, y), socos: new Set(), dura: c.dura ?? Infinity,
-      rolando: idCarta === 'moenda', enterrado: idCarta === 'cavuco', cura: 1,
-      molhado: 0, queima: 0, donoQueima: null, lento: 0, parado: 0,
+      lugar: -1, noLugar: false, rolando: idCarta === 'moenda', enterrado: idCarta === 'cavuco', poder: 1,
+      molhado: 0, queima: 0, donoQueima: null, lento: 0, parado: 0, veneno: 0, sono: 0, la: 0,
     });
   }
 
@@ -175,6 +175,7 @@ export class Partida {
     if (m.dura <= 0) { m.vida = 0; return; }
     m.molhado = Math.max(0, m.molhado - dt);
     m.lento = Math.max(0, m.lento - dt);
+    m.veneno = Math.max(0, m.veneno - dt);
     if (m.queima > 0) {
       m.queima -= dt;
       this.#ferir(m, 24 * dt, 1, m.donoQueima, true);
@@ -183,6 +184,10 @@ export class Partida {
     if (m.idCarta === 'repolhao') m.vida = Math.min(m.max, m.vida + m.max * 0.028 * dt);
     if (m.idCarta === 'meiucha') this.#curar(m, dt);
     if (m.parado > 0) { m.parado -= dt; return; }
+    if (m.sono > 0) { m.sono -= dt; return; }
+    if (m.idCarta === 'gambule') this.#envenenar(m, dt);
+    if (m.idCarta === 'abajuru') this.#adormecer(m, dt);
+    if (m.idCarta === 'novela') this.#enrolar(m, dt);
 
     m.recarga -= dt;
     m.procura -= dt;
@@ -201,6 +206,8 @@ export class Partida {
     if (m.rolando) return this.#rolar(m, inimigo, dt);
     if (m.enterrado) return this.#cavar(m, inimigo, dt);
 
+    if (!m.alvo?.ehCoracao) { m.lugar = -1; m.noLugar = false; }
+    else if (vel) return this.#cercar(m, inimigo, vel * dt);
     if (m.alvo) {
       const d = dist(m, m.alvo) - m.raio - m.alvo.raio;
       if (d <= alcance) {
@@ -225,10 +232,40 @@ export class Partida {
       if (!this.#podeMirar(m, o) || o.entra > 0) continue;
       const d = dist(m, o) - m.raio - o.raio;
       if (d > visao || (d > vizinha && trilhaMaisPerto(this.modo, o.x, o.y) !== minha)) continue;
-      const n = d - (o === m.alvo ? 40 : 0);
+      // Almofara chama a briga para si.
+      const n = d - (o === m.alvo ? 40 : 0) - (o.idCarta === 'almofara' ? 90 : 0);
       if (n < nota) { nota = n; melhor = o; }
     }
-    return melhor ?? (m.carta.vel && dCoracao <= Math.max(m.carta.alcance, 150) ? coracao : null);
+    return melhor ?? (m.carta.vel && dCoracao <= Math.max(m.carta.alcance, 260) ? coracao : null);
+  }
+
+  // Vai para o próprio lugar em volta do coração e bate de lá.
+  #cercar(m, c, passo) {
+    const lado = c.time ? -1 : 1, longe = m.carta.alcance > 100;
+    const ponto = (i) => ({ x: c.x + lado * LUGARES[i].x, y: c.y + LUGARES[i].y });
+    // Quem luta de perto avança quando abre vaga na frente; quem atira de longe prefere a última fileira.
+    if (m.lugar < 0 || (!longe && LUGARES[m.lugar].fila > 0 && m.recarga <= 0)) {
+      const ocupados = new Set(this.monstros.filter((o) => o !== m && o.time === m.time && o.vida > 0 && o.lugar >= 0).map((o) => o.lugar));
+      let melhor = m.lugar, nota = m.lugar < 0 ? Infinity : this.#notaLugar(m, m.lugar, ponto(m.lugar), longe) - 60;
+      for (let i = 0; i < LUGARES.length; i++) {
+        if (ocupados.has(i)) continue;
+        const n = this.#notaLugar(m, i, ponto(i), longe);
+        if (n < nota) { nota = n; melhor = i; }
+      }
+      if (melhor !== m.lugar) { m.lugar = melhor; m.noLugar = false; }
+    }
+    const p = m.lugar < 0 ? c : ponto(m.lugar), d = Math.hypot(p.x - m.x, p.y - m.y);
+    m.noLugar = d < (m.noLugar ? 34 : 16);
+    if (d > 6) this.#irPara(m, p.x, p.y, passo);
+    const borda = dist(m, c) - m.raio - c.raio;
+    if (m.recarga <= 0 && (m.noLugar || borda <= m.carta.alcance)) this.#atacar(m, c, longe ? borda : Math.min(borda, 60));
+  }
+  #notaLugar(m, i, p, longe) {
+    const fila = LUGARES[i].fila;
+    // Lugar com vizinho ocupado vale menos: a turma se espalha pelos lados antes de se apertar na frente.
+    let vizinhos = 0;
+    for (const o of this.monstros) if (o !== m && o.vida > 0 && !o.enterrado && Math.abs(o.x - p.x) < 90 && Math.abs(o.y - p.y) < 105) vizinhos++;
+    return Math.hypot(p.x - m.x, p.y - m.y) * 0.6 + vizinhos * 90 + (longe ? [420, 120, 0] : m.carta.voa ? [260, 0, 160] : [0, 170, 420])[fila];
   }
 
   #irPara(m, x, y, passo) {
@@ -276,9 +313,9 @@ export class Partida {
   }
 
   #curar(m, dt) {
-    m.cura -= dt;
-    if (m.cura > 0) return;
-    m.cura = 1.5;
+    m.poder -= dt;
+    if (m.poder > 0) return;
+    m.poder = 1.5;
     let curou = false;
     for (const o of this.monstros) {
       if (o.time === m.time && o !== m && o.vida > 0 && o.vida < o.max && o.carta.vel && dist(m, o) < 170) {
@@ -287,6 +324,45 @@ export class Partida {
       }
     }
     if (curou) this.eventos.push({ e: 'cura', x: Math.round(m.x), y: Math.round(m.y) });
+  }
+
+  // Chá passado: o vapor pega todo mundo em volta, a cada meio segundo.
+  #envenenar(m, dt) {
+    m.poder -= dt;
+    if (m.poder > 0) return;
+    m.poder = 0.5;
+    this.#emArea(m.time, m.x, m.y, 115, (o) => {
+      const mult = multiplicador('veneno', o.carta.tipos);
+      if (!mult) return;
+      o.veneno = 0.7;
+      this.#ferir(o, 12 * REGRAS.bonusForma[m.forma], mult, m, true);
+    });
+  }
+
+  #maisPerto(m, alcance, serve) {
+    let melhor = null, d = alcance;
+    for (const o of this.monstros) {
+      if (o === m || !this.#visivel(o) || o.entra > 0 || !serve(o)) continue;
+      const n = dist(m, o);
+      if (n < d) { d = n; melhor = o; }
+    }
+    return melhor;
+  }
+  // Apaga a luz: o inimigo mais perto dorme. Sombrio é imune a Psíquico e não dorme.
+  #adormecer(m, dt) {
+    m.poder -= dt;
+    if (m.poder > 0) return;
+    const o = this.#maisPerto(m, 260, (x) => x.time !== m.time && x.sono <= 0 && multiplicador('psiquico', x.carta.tipos) > 0);
+    if (!o) return;
+    m.poder = 6; o.sono = 1.8;
+    this.eventos.push({ e: 'sono', id: o.id });
+  }
+  // Cachecol: o amigo mais perto ganha lã, que segura um golpe.
+  #enrolar(m, dt) {
+    m.poder -= dt;
+    if (m.poder > 0) return;
+    const o = this.#maisPerto(m, 200, (x) => x.time === m.time && !x.la && x.idCarta !== 'novela');
+    if (o) { o.la = 1; m.poder = 5; }
   }
 
   // ---------- combate ----------
@@ -340,8 +416,7 @@ export class Partida {
     const tipo = m.carta.tipos[0];
     if (alvo.ehCoracao) return this.#ferirCoracao(alvo, dano, tipo, m);
     const mult = multiplicador(tipo, alvo.carta.tipos);
-    this.#ferir(alvo, dano, mult, m);
-    if (!mult) return;
+    if (this.#ferir(alvo, dano, mult, m) || !mult) return;
 
     if (tipo === 'eletrico' && alvo.molhado > 0) this.#combo('choque', m, alvo, 60, (o) => { o.parado = Math.max(o.parado, 0.7); });
     if (tipo === 'voador' && alvo.queima > 0) this.#combo('fogareu', m, alvo, 85);
@@ -352,6 +427,7 @@ export class Partida {
     if (m.idCarta === 'baldrego') alvo.molhado = 4;
     if (m.idCarta === 'fornalho') { alvo.queima = 2.6; alvo.donoQueima = m; }
     if (m.idCarta === 'picolino') alvo.lento = 2;
+    if (m.idCarta === 'guardrago' && alvo.carta.vel) { alvo.x += (m.time ? -1 : 1) * 30; this.eventos.push({ e: 'vento', x: Math.round(alvo.x), y: Math.round(alvo.y) }); }
   }
 
   #combo(nome, m, alvo, dano, extra) {
@@ -361,14 +437,24 @@ export class Partida {
     this.#emArea(m.time, alvo.x, alvo.y, 95, (o) => { this.#ferir(o, dano, 1, m); extra?.(o); });
   }
 
+  // Devolve true quando a lã segurou o golpe: nem dano nem efeito passam.
   #ferir(alvo, bruto, mult, autor, silencioso = false) {
     if (alvo.vida <= 0) return;
+    if (alvo.la && mult && !silencioso) { alvo.la = 0; this.eventos.push({ e: 'dano', id: alvo.id, d: 0, m: 0 }); return true; }
     const protegido = this.monstros.some((o) => o.idCarta === 'baldrego' && o !== alvo && o.time === alvo.time && o.vida > 0 && dist(o, alvo) < 150);
     const dano = Math.min(alvo.vida, bruto * mult * (protegido ? 0.75 : 1));
     alvo.vida -= dano;
     if (!silencioso) this.eventos.push({ e: 'dano', id: alvo.id, d: Math.round(dano), m: mult });
     if (autor) this.#treinar(autor, dano);
-    if (alvo.vida <= 0.01) alvo.vida = 0;
+    if (alvo.vida > 0.01) return;
+    alvo.vida = 0;
+    if (autor?.idCarta === 'gatuno') this.#roubar(autor, alvo);
+  }
+
+  #roubar(m, alvo) {
+    alvo.dono.energia = Math.max(0, alvo.dono.energia - 1);
+    m.dono.energia = Math.min(REGRAS.energiaMax, m.dono.energia + 1);
+    this.eventos.push({ e: 'roubou', t: m.time, x: Math.round(alvo.x), y: Math.round(alvo.y) });
   }
 
   #ferirCoracao(c, bruto, tipo, m) {
@@ -412,13 +498,15 @@ export class Partida {
       for (let k = i + 1; k < l.length; k++) {
         const a = l[i], b = l[k];
         if (!!a.carta.voa !== !!b.carta.voa || a.enterrado || b.enterrado || a.rolando || b.rolando) continue;
-        const min = (a.raio + b.raio) * 0.9;
-        let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+        // Amigos andam lado a lado com folga, porque o desenho é mais largo que o corpo; inimigos precisam se encostar.
+        const amigos = a.time === b.time, cresce = (o) => o.raio * [1, 1.12, 1.25][o.forma];
+        const min = amigos ? (cresce(a) + cresce(b)) * 1.12 : (a.raio + b.raio) * 0.95, aperto = amigos ? 0.6 : 1;
+        let dx = b.x - a.x, dy = (b.y - a.y) * aperto, d = Math.hypot(dx, dy);
         if (d >= min) continue;
         if (d < 0.01) { dx = 0.6; dy = a.id % 2 ? 1 : -1; d = Math.hypot(dx, dy); }
-        const f = ((min - d) / d) * 0.25;
-        if (a.carta.vel) { a.x -= dx * f; a.y -= dy * f; }
-        if (b.carta.vel) { b.x += dx * f; b.y += dy * f; }
+        const f = ((min - d) / d) * (amigos ? 0.3 : 0.25), solta = (o) => o.carta.vel && !o.noLugar;
+        if (solta(a)) { a.x -= dx * f; a.y -= (dy / aperto) * f; }
+        if (solta(b)) { b.x += dx * f; b.y += (dy / aperto) * f; }
       }
     }
     for (const m of l) {
@@ -501,7 +589,7 @@ export class Partida {
     }
     p.monstros = o.monstros.filter((m) => !m.fora);
     for (const m of o.monstros) delete m.fora;
-    p.golpes = o.golpes.map((g) => ({ ...g, origem: achar(g.origem), alvo: achar(g.alvo), monstro: achar(g.monstro) }));
+    p.golpes = o.golpes.map((g) => ({ ...g, origem: achar(g.origem), alvo: achar(g.alvo), monstro: achar(g.monstro) })).filter((g) => g.origem && g.alvo);
     return p;
   }
 
@@ -515,7 +603,8 @@ export class Partida {
         m.id, IDS_CARTAS.indexOf(m.idCarta), m.time, Math.round(m.x), Math.round(m.y),
         Math.ceil((m.vida / m.max) * 100), m.forma,
         (m.entra > 0 ? 1 : 0) | (m.rolando ? 2 : 0) | (m.enterrado ? 4 : 0) | (m.molhado > 0 ? 8 : 0)
-        | (m.queima > 0 ? 16 : 0) | (m.lento > 0 ? 32 : 0) | (m.parado > 0 ? 64 : 0),
+        | (m.queima > 0 ? 16 : 0) | (m.lento > 0 ? 32 : 0) | (m.parado > 0 ? 64 : 0)
+        | (m.veneno > 0 ? 128 : 0) | (m.sono > 0 ? 256 : 0) | (m.la ? 512 : 0),
       ]),
       c: this.coracoes.map((c) => ({
         v: Math.ceil(c.vida), x: c.max, e: Math.ceil(c.escudo), xe: c.maxEscudo,
