@@ -1,6 +1,6 @@
 // A partida inteira roda aqui, no aparelho que comanda a sala. Os outros só desenham o que recebem.
 import {
-  MUNDO, TICK, CARTAS, IDS_CARTAS, MODOS, REGRAS, ORDEM_TIPOS, LUGARES,
+  MUNDO, BEIRA, TICK, CARTAS, IDS_CARTAS, MODOS, REGRAS, ORDEM_TIPOS, LUGARES,
   multiplicador, fraquezasDe, yTrilha, trilhaMaisPerto,
 } from './dados.js';
 import { pensar } from './bot.js';
@@ -88,9 +88,9 @@ export class Partida {
     if (j.energia < carta.custo) return 'energia';
     const meu = j.time ? MUNDO.L - x : x;
     if (meu > MUNDO.limite + 1) return 'lugar';
-    const px = entre(meu, 60, MUNDO.limite);
+    const px = entre(meu, ...BEIRA.x);
     const cx = j.time ? MUNDO.L - px : px;
-    const cy = entre(y, 50, MUNDO.A - 30);
+    const cy = entre(y, ...BEIRA.y);
 
     j.energia -= carta.custo;
     const idCarta = j.mao[posicao];

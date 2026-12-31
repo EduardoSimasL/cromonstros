@@ -287,9 +287,10 @@ addEventListener('pointermove', (e) => {
     arrasto.fantasma.classList.add('voando'); document.body.append(arrasto.fantasma);
   }
   const f = arrasto.fantasma;
-  const naArena = arena.mirar(e.clientX, e.clientY - arrasto.sobe, eu.h[arrasto.i]);
-  // Sobre a arena a carta encolhe e sobe, para deixar a mira à vista.
-  f.style.transform = `translate(${e.clientX - f.offsetWidth / 2}px,${e.clientY - arrasto.sobe - f.offsetHeight * (naArena ? 1.05 : 0.6)}px) rotate(-4deg) scale(${naArena ? 0.72 : 1})`;
+  const previa = arena.mirar(e.clientX, e.clientY - arrasto.sobe, eu.h[arrasto.i]), naArena = previa !== null;
+  // Sobre a arena a carta encolhe e sobe, para deixar à vista o lugar onde o bicho vai cair.
+  const acima = naArena ? Math.max(f.offsetHeight * 1.05, f.offsetHeight * 0.88 + previa) : f.offsetHeight * 0.6;
+  f.style.transform = `translate(${e.clientX - f.offsetWidth / 2}px,${e.clientY - arrasto.sobe - acima}px) rotate(-4deg) scale(${naArena ? 0.72 : 1})`;
 });
 addEventListener('pointerup', (e) => {
   if (!arrasto || e.pointerId !== arrasto.id) return;

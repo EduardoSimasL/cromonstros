@@ -2,6 +2,8 @@
 import { TABELA } from './tipos.js';
 
 export const MUNDO = { L: 1600, A: 760, coracaoX: 120, coracaoY: 380, raioCoracao: 62, limite: 740 };
+// Onde uma carta pode cair, visto por quem joga: x do próprio fundo até a linha do meio.
+export const BEIRA = { x: [60, MUNDO.limite], y: [50, MUNDO.A - 30] };
 export const TICK = 0.05;
 
 export const TIPOS = {

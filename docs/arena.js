@@ -1,5 +1,5 @@
 // Arena plana, para aparelhos sem WebGL 2. Desenha a partida: interpola entre os retratos de quem comanda e solta os efeitos na hora certa.
-import { MUNDO, CARTAS, IDS_CARTAS, TIPOS, MODOS, yTrilha } from './jogo/dados.js';
+import { MUNDO, BEIRA, CARTAS, IDS_CARTAS, TIPOS, MODOS, yTrilha } from './jogo/dados.js';
 import { figura, icone } from './monstros.js';
 import { tocar } from './som.js';
 
@@ -74,16 +74,16 @@ export class Arena {
     const sx = (cx - r.left) / this.e, sy = (cy - r.top) / this.e;
     if (sx < 0 || sy < 0 || sx > this.W || sy > this.H) return null;
     const mx = this.pe ? MUNDO.L - sy / this.achata : sx, y = this.pe ? sx : sy;
-    // Passou do meio: vale a linha de frente.
-    const m = Math.min(MUNDO.limite, mx);
-    return { x: this.time ? MUNDO.L - m : m, y };
+    // Passou do meio ou da beira: vale o lugar permitido mais perto, que é onde o bicho nasce.
+    const m = Math.max(BEIRA.x[0], Math.min(BEIRA.x[1], mx));
+    return { x: this.time ? MUNDO.L - m : m, y: Math.max(BEIRA.y[0], Math.min(BEIRA.y[1], y)) };
   }
 
-  // Marca no chão onde a carta vai cair.
+  // Marca no chão onde a carta vai cair. Devolve quanto a carta precisa subir para não tapar a marca; null fora do campo.
   mirar(cx, cy, idCarta) {
     const p = cx === undefined ? null : this.mundo(cx, cy);
     this.mira = p && { p: this.proj(p.x, p.y), cor: TIPOS[CARTAS[idCarta].tipos[0]].cor, r: 30 + CARTAS[idCarta].raio };
-    return !!p;
+    return p ? 0 : null;
   }
 
   #pintarFundo() {

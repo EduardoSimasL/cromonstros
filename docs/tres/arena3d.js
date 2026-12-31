@@ -1,5 +1,5 @@
 // A arena em 3D: interpola entre os retratos de quem comanda e solta os efeitos na hora certa.
-import { MUNDO, CARTAS, IDS_CARTAS, TIPOS, MODOS } from '../jogo/dados.js';
+import { MUNDO, BEIRA, CARTAS, IDS_CARTAS, TIPOS, MODOS } from '../jogo/dados.js';
 import { imagemTipo } from '../monstros.js';
 import { tocar } from '../som.js';
 import { Motor, M } from './motor.js';
@@ -95,17 +95,21 @@ export class Arena3D {
   lugar(x, y) { return [(y - MUNDO.coracaoY) / 100, (MUNDO.L / 2 - (this.time ? MUNDO.L - x : x)) / 100]; }
   #nucleoEm(t) { return this.lugar(t ? MUNDO.L - MUNDO.coracaoX : MUNDO.coracaoX, MUNDO.coracaoY); }
   naTela(p) { const q = M.ponto(this.cam.vp, p); return [(q[0] * 0.5 + 0.5) * this.w, (0.5 - q[1] * 0.5) * this.h, this.h / 2 / q[2] / Math.tan(FOV / 2)]; }
-  // Ponto da tela para o mundo das regras; null se cair fora do campo.
+  // Ponto da tela para o mundo das regras; null se cair fora da arena.
   mundo(cx, cy) {
     if (!this.cam) return null;
     const r = this.campo.getBoundingClientRect(), nx = ((cx - r.left) / r.width) * 2 - 1, ny = 1 - ((cy - r.top) / r.height) * 2; if (abs(nx) > 1 || abs(ny) > 1) return null;
-    const a = M.ponto(this.volta3, [nx, ny, -1]), b = M.ponto(this.volta3, [nx, ny, 1]), k = a[1] / (a[1] - b[1]), y = (a[0] + (b[0] - a[0]) * k) * 100 + MUNDO.coracaoY, mx = MUNDO.L / 2 - (a[2] + (b[2] - a[2]) * k) * 100;
-    if (y < -45 || y > MUNDO.A + 45 || mx < -45 || mx > MUNDO.L + 45) return null;
-    // Passou do meio: vale a linha de frente.
-    const m = max(0, min(MUNDO.limite, mx)); return { x: this.time ? MUNDO.L - m : m, y: max(0, min(MUNDO.A, y)) };
+    const [px, pz] = M.chao(this.volta3, nx, ny);
+    // Passou do meio ou caiu no jardim: vale o lugar permitido mais perto, que é onde o bicho nasce.
+    const m = max(BEIRA.x[0], min(BEIRA.x[1], MUNDO.L / 2 - pz * 100)); return { x: this.time ? MUNDO.L - m : m, y: max(BEIRA.y[0], min(BEIRA.y[1], px * 100 + MUNDO.coracaoY)) };
   }
-  /** Mostra no chão onde a carta vai cair. */
-  mirar(cx, cy, id) { const p = cx === undefined ? null : this.mundo(cx, cy); this.mira = p && { ...p, id }; return !!p; }
+  /** Mostra no chão onde a carta vai cair. Devolve a altura da prévia na tela, para a carta não a tapar; null fora da arena. */
+  mirar(cx, cy, id) {
+    const p = cx === undefined ? null : this.mundo(cx, cy); this.mira = p && { ...p, id }; if (!p) return null; if (!this.motor) return 0;
+    const { fig, s, voo } = this.#previa(id), [x, z] = this.lugar(p.x, p.y);
+    return this.naTela([x, 0, z])[1] - this.naTela([x, ((fig?.m.alto ?? 1) + voo) * s, z])[1];
+  }
+  #previa(id) { const c = CARTAS[id], fig = this.#figura({ id, forma: 0 }); return { fig, s: (fig?.k ?? 1) * (c.raio / 30) ** 0.6 * TAMANHO[this.modo], voo: c.voa ? 0.62 : fig?.m.voo ?? 0 }; }
 
   // ---------- dados ----------
   receber(s) {
@@ -270,9 +274,8 @@ export class Arena3D {
   #mira(R) {
     const { id, x: mx, y: my } = this.mira, c = CARTAS[id], [x, z] = this.lugar(mx, my), n = c.qtd ?? 1;
     this.motor.aros.push({ x, z, r: (0.62 + c.raio / 100) * (1 + sin(R * 8) * 0.05), cor: corCarta(id), a: 1, fino: 0.8 }, { x, z, r: 0.5, cor: [1, 1, 1], a: 0.35, fino: 0 });
-    const fig = this.#figura({ id, forma: 0 }); if (!fig) return;
-    const s = fig.k * (c.raio / 30) ** 0.6 * TAMANHO[this.modo];
-    for (let i = 0; i < n; i++) { const a = (i / n) * PI * 2, d = n > 1 ? 0.34 : 0, px = x + sin(a) * d, pz = z - cos(a) * d; this.motor.por(fig.m, pose(fig.m, { t: R, x: px, y: 0, z: pz, volta: this.volta, giro: this.pe ? 0.4 : 0.9, s, deita: 0.26, voo: c.voa ? 0.62 : fig.m.voo ?? 0 }), { flash: [1, 1, 1, 0.4], tinta: fig.tinta, sombra: false }); }
+    const { fig, s, voo } = this.#previa(id); if (!fig) return;
+    for (let i = 0; i < n; i++) { const a = (i / n) * PI * 2, d = n > 1 ? 0.34 : 0, px = x + sin(a) * d, pz = z - cos(a) * d; this.motor.por(fig.m, pose(fig.m, { t: R, x: px, y: 0, z: pz, volta: this.volta, giro: this.pe ? 0.4 : 0.9, s, deita: 0.26, voo }), { flash: [1, 1, 1, 0.4], tinta: fig.tinta, sombra: false }); }
   }
 
   // Barras, sinais e números ficam por cima, nítidos.

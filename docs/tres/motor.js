@@ -16,6 +16,11 @@ export const M = {
     return new Float32Array([(c * e + d * b * f) * ex, a * f * ex, (-d * e + c * b * f) * ex, 0, (-c * f + d * b * e) * ey, a * e * ey, (d * f + c * b * e) * ey, 0, d * a * ez, -b * ez, c * a * ez, 0, x, y, z, 1]);
   },
   ponto(m, [x, y, z]) { const w = m[3] * x + m[7] * y + m[11] * z + m[15]; return [(m[0] * x + m[4] * y + m[8] * z + m[12]) / w, (m[1] * x + m[5] * y + m[9] * z + m[13]) / w, w]; },
+  // Onde o olhar que passa por um ponto da tela (de -1 a 1) encosta no chão: [x, z].
+  chao(inversa, nx, ny) {
+    const [a, b] = [-1, 1].map((nz) => [0, 1, 2].map((i) => (inversa[i] * nx + inversa[i + 4] * ny + inversa[i + 8] * nz + inversa[i + 12]) / (inversa[3] * nx + inversa[7] * ny + inversa[11] * nz + inversa[15])));
+    const k = a[1] / (a[1] - b[1]); return [a[0] + (b[0] - a[0]) * k, a[2] + (b[2] - a[2]) * k];
+  },
   inversa(m) {
     const a = Array.from({ length: 4 }, (_, l) => [...[0, 1, 2, 3].map((c) => m[c * 4 + l]), ...[0, 1, 2, 3].map((c) => +(c === l))]);
     for (let i = 0; i < 4; i++) { let p = i; for (let k = i + 1; k < 4; k++) if (Math.abs(a[k][i]) > Math.abs(a[p][i])) p = k; [a[i], a[p]] = [a[p], a[i]]; const d = a[i][i]; a[i] = a[i].map((v) => v / d); for (let k = 0; k < 4; k++) if (k !== i) { const f = a[k][i]; a[k] = a[k].map((v, j) => v - f * a[i][j]); } }
